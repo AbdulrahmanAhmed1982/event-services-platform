@@ -283,3 +283,11 @@ export const publishAgreement = act({ schema: z.object({ type: z.enum(["ENTITY",
   rv("/terms", "/app/admin/settings");
   return { ok: true, message: ar ? "نُشرت النسخة الجديدة." : "New version published." };
 });
+
+/** Owner: run the scheduled jobs now (same code as /api/cron). */
+export const runJobsNow = act({ perm: "admin.settings", kind: "PLATFORM" }, async (_i, { ar }) => {
+  const { runJobs } = await import("@/lib/jobs");
+  const r = await runJobs();
+  const ok = Object.values(r).every((x) => (x as { ok?: boolean }).ok);
+  return ok ? { ok: true, message: (ar ? "اكتمل التشغيل: " : "Run complete: ") + JSON.stringify(r) } : { error: (ar ? "فشلت بعض المهام: " : "Some jobs failed: ") + JSON.stringify(r) };
+});

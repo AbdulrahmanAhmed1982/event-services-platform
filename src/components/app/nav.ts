@@ -51,6 +51,7 @@ const PLATFORM: NavItem[] = [
   { href: "/app/admin/ratings", ar: "مراجعة التقييمات", en: "Rating review", icon: "Star", perm: "admin.audit", group: "people" },
   { href: "/app/admin/users", ar: "المستخدمون والأدوار", en: "Users & roles", icon: "UserCog", perm: "admin.users", group: "system" },
   { href: "/app/admin/settings", ar: "الإعدادات", en: "Settings", icon: "Settings", perm: "admin.settings", group: "system" },
+  { href: "/app/admin/ai", ar: "سجل المساعد الذكي", en: "AI decision log", icon: "Sparkles", perm: "admin.auditLog", group: "system" },
   { href: "/app/admin/audit-log", ar: "سجل التدقيق", en: "Audit log", icon: "ShieldCheck", perm: "admin.auditLog", group: "system" },
   { href: "/app/admin/outbox", ar: "صندوق البريد الصادر", en: "Email outbox", icon: "Mail", perm: "admin.settings", group: "system" },
   { href: "/app/notifications", ar: "الإشعارات", en: "Notifications", icon: "Bell", group: "system" },

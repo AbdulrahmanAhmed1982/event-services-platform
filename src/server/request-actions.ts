@@ -63,6 +63,9 @@ export const saveRequest = act({ schema: requestSchema, kind: "ENTITY", perm: "r
     const r = await db.serviceRequest.create({ data: { ...data, entityId: user.entityId!, createdById: user.id } });
     reqId = r.id;
     await logEvent(reqId, "CREATED", user.id);
+    // Record the user's final choice against the AI suggestion that led here (report §8.5 decision log).
+    const aiId = fd.get("aiDecisionId");
+    if (typeof aiId === "string" && aiId) await db.aiDecision.updateMany({ where: { id: aiId, userId: user.id }, data: { finalChoice: `service:${service!.slug};request:${reqId}`, status: "ACTED_ON" } });
   }
   for (const f of fd.getAll("attachments").slice(0, 8)) {
     const stored = await upload(f, user.id, ar);

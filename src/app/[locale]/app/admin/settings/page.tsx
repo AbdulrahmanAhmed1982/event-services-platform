@@ -6,7 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { feeLabel } from "@/lib/money";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Checkbox, Notice, PageHeader, Section, SF, TF, Table, Td, Tabs } from "@/components/ui";
-import { publishAgreement, saveSettingsAction } from "@/server/admin-actions";
+import { publishAgreement, runJobsNow, saveSettingsAction } from "@/server/admin-actions";
 
 export default async function SettingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { l, t } = await guard(params, { kind: "PLATFORM", perm: "admin.settings" });
@@ -19,6 +19,12 @@ export default async function SettingsPage({ params, searchParams }: { params: P
         description={t("القيم التي تركها التقرير «معلقة القرار» تبقى غير مفعلة حتى يحددها المالك هنا. كل تغيير يُسجل في سجل التدقيق مع القيم السابقة.", "Values the report left “pending decision” stay inactive until the owner sets them here. Every change is audited with the previous values.")} />
       <Tabs active={tab} items={[{ key: "general", href: base, label: t("الإعدادات العامة", "General") }, { key: "agreements", href: `${base}?tab=agreements`, label: t("الاتفاقيات", "Agreements") }]} />
       {tab === "general" ? <General s={s} l={l} t={t} /> : <Agreements l={l} t={t} />}
+      {tab === "general" && (
+        <Section className="mt-6" title={t("المهام المجدولة", "Scheduled jobs")} subtitle={t("تنبيهات انتهاء المستندات والإيقاف التلقائي، ومهل الرد وصلاحية العروض، وإغلاق المناقصات، وتنبيهات البحث المحفوظ، وتنظيف الجلسات. تعمل تلقائياً عبر /api/cron مع CRON_SECRET، ويمكن تشغيلها يدوياً هنا.", "Document expiry alerts and auto-suspension, response deadlines and offer validity, tender closing, saved-search alerts and session cleanup. They run automatically via /api/cron with CRON_SECRET, and can be run manually here.")}>
+          {!process.env.CRON_SECRET && <div className="mb-3"><Notice tone="warning">{t("لم يُضبط CRON_SECRET؛ لن تعمل المهام تلقائياً حتى يُضبط ويُجدول الاستدعاء.", "CRON_SECRET isn't set; jobs won't run automatically until it is set and the call is scheduled.")}</Notice></div>}
+          <ActionForm action={runJobsNow}><SubmitButton variant="outline" pendingText={t("جارٍ التشغيل…", "Running…")}>{t("شغّل المهام الآن", "Run jobs now")}</SubmitButton></ActionForm>
+        </Section>
+      )}
     </div>
   );
 }

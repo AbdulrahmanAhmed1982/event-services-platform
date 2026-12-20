@@ -14,6 +14,8 @@ import { CHECKPOINT_STATUS, INVOICE_STATUS, PRICE_UNITS, REQUEST_STATUS } from "
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, Checkbox, Field, Input, KV, Notice, Section, Select, TF, Textarea, cx } from "@/components/ui";
 import { StatusBadge } from "./bits";
+import { AiCompare } from "./ai-compare";
+import { FIXED } from "@/lib/constants";
 import {
   answerClarification, auditRequest, ownerApproveSensitive, respondToRequest, selectOffer, submitDeliverable, reviewCheckpoint,
   reportDelay, finalApprove, resolveObjection, submitRating, addComment, cancelRequest,
@@ -249,6 +251,7 @@ export function Offers({ r, user, l, t, s }: P) {
           );
         })}
       </div>
+      {user.kind === "ENTITY" && offers.filter((o) => o.responseType === "OFFER").length >= 2 && <AiCompare requestId={r.id} l={l} disclosure={FIXED.aiDisclosure[l]} />}
     </Section>
   );
 }
