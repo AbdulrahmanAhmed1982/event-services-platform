@@ -154,3 +154,6 @@ export const FIXED = {
   noPromise: { ar: "لا وعد بتصريح أو موافقة رسمية أو نتيجة؛ قرارات الجهات الرسمية لها.", en: "No permit, official approval or outcome is promised; official decisions rest with the authorities." },
   aiDisclosure: { ar: "أنت تتعامل مع مساعد ذكاء اصطناعي. اقتراحاته إرشادية وقابلة للمراجعة، ولا يرسل أو يتعاقد أو يدفع نيابة عنك.", en: "You are talking to an AI assistant. Its suggestions are guidance only and can be reviewed; it never sends, contracts or pays on your behalf." },
 } satisfies Record<string, Labeled>;
+
+/** Turns a bilingual label map into <Select> options. */
+export const optionsOf = (map: Record<string, Labeled>, l: "ar" | "en") => Object.entries(map).map(([value, v]) => ({ value, label: v[l] }));

@@ -206,3 +206,32 @@ export function StarMark({ className, animated }: { className?: string; animated
     </svg>
   );
 }
+
+/** Labelled text input shortcut: <TF name="email" label="..." type="email" required /> */
+export function TF({ name, label, hint, required, className, multiline, ...p }: ComponentProps<"input"> & { name: string; label: ReactNode; hint?: ReactNode; multiline?: boolean | number }) {
+  return (
+    <Field label={label} htmlFor={name} hint={hint} required={required} className={className}>
+      {multiline ? <Textarea id={name} name={name} required={required} rows={typeof multiline === "number" ? multiline : 4} defaultValue={p.defaultValue as string} placeholder={p.placeholder} maxLength={p.maxLength} />
+        : <Input id={name} name={name} required={required} {...p} />}
+    </Field>
+  );
+}
+/** Labelled select shortcut. */
+export function SF({ name, label, hint, required, className, options, placeholder, defaultValue }: { name: string; label: ReactNode; hint?: ReactNode; required?: boolean; className?: string; options: { value: string; label: string }[]; placeholder?: string; defaultValue?: string }) {
+  return (
+    <Field label={label} htmlFor={name} hint={hint} required={required} className={className}>
+      <Select id={name} name={name} required={required} options={options} placeholder={placeholder} defaultValue={defaultValue ?? ""} />
+    </Field>
+  );
+}
+/** Group of checkboxes sharing one name (multi-select). */
+export function CheckGroup({ name, label, options, defaults = [], cols = 2 }: { name: string; label: ReactNode; options: { value: string; label: string }[]; defaults?: string[]; cols?: number }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1.5 text-sm font-medium text-ink-800">{label}</legend>
+      <div className={cx("grid gap-2", cols === 3 ? "sm:grid-cols-3" : cols === 4 ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-2")}>
+        {options.map((o) => <Checkbox key={o.value} name={name} value={o.value} defaultChecked={defaults.includes(o.value)} label={o.label} />)}
+      </div>
+    </fieldset>
+  );
+}

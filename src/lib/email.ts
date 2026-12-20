@@ -5,7 +5,7 @@ import { db } from "./db";
  * Email delivery. Uses SMTP when SMTP_HOST is configured; otherwise the message is recorded in the
  * EmailOutbox with status LOGGED so nothing is silently claimed as sent (report §19.2: provider is an open decision).
  */
-let transporter: nodemailer.Transporter | null = null;
+let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 function getTransport() {
   if (!process.env.SMTP_HOST) return null;
   transporter ??= nodemailer.createTransport({

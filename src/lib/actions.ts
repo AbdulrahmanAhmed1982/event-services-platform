@@ -70,4 +70,4 @@ export const optInt = () => z.preprocess((v) => (v === "" || v == null ? undefin
 export const optNum = () => z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().nonnegative().optional());
 export const optDate = () => z.preprocess((v) => (v ? new Date(String(v)) : undefined), z.date().optional());
 export const checkbox = () => z.preprocess((v) => v === "on" || v === "true" || v === "1", z.boolean());
-export const list = () => z.preprocess((v) => (v == null ? [] : Array.isArray(v) ? v : [v]), z.array(z.string()));
+export const list = () => z.preprocess((v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string" && x !== "")), z.array(z.string()));
