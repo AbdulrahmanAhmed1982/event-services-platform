@@ -14,6 +14,8 @@ const ENTITY: NavItem[] = [
   { href: "/app/cases", ar: "بلاغاتي", en: "My cases", icon: "Headset" },
   { href: "/app/team", ar: "المستخدمون والتفويض", en: "Users & delegation", icon: "UsersRound", perm: "entity.manageUsers" },
   { href: "/app/agreement", ar: "الاتفاقية", en: "Agreement", icon: "ScrollText" },
+  { href: "/app/notifications", ar: "الإشعارات", en: "Notifications", icon: "Bell" },
+  { href: "/app/account", ar: "حسابي", en: "My account", icon: "UserRound" },
 ];
 const SUPPLIER: NavItem[] = [
   { href: "/app", ar: "لوحة المورد", en: "Overview", icon: "LayoutDashboard" },
@@ -29,6 +31,8 @@ const SUPPLIER: NavItem[] = [
   { href: "/app/cases", ar: "بلاغاتي", en: "My cases", icon: "Headset" },
   { href: "/app/team", ar: "المستخدمون", en: "Users", icon: "UsersRound", perm: "supplier.manageUsers" },
   { href: "/app/agreement", ar: "الاتفاقية", en: "Agreement", icon: "ScrollText" },
+  { href: "/app/notifications", ar: "الإشعارات", en: "Notifications", icon: "Bell" },
+  { href: "/app/account", ar: "حسابي", en: "My account", icon: "UserRound" },
 ];
 const PLATFORM: NavItem[] = [
   { href: "/app", ar: "لوحة المالك", en: "Owner overview", icon: "LayoutDashboard", group: "main" },
@@ -49,6 +53,8 @@ const PLATFORM: NavItem[] = [
   { href: "/app/admin/settings", ar: "الإعدادات", en: "Settings", icon: "Settings", perm: "admin.settings", group: "system" },
   { href: "/app/admin/audit-log", ar: "سجل التدقيق", en: "Audit log", icon: "ShieldCheck", perm: "admin.auditLog", group: "system" },
   { href: "/app/admin/outbox", ar: "صندوق البريد الصادر", en: "Email outbox", icon: "Mail", perm: "admin.settings", group: "system" },
+  { href: "/app/notifications", ar: "الإشعارات", en: "Notifications", icon: "Bell", group: "system" },
+  { href: "/app/account", ar: "حسابي", en: "My account", icon: "UserRound", group: "system" },
 ];
 
 export function navFor(user: SessionUser) {

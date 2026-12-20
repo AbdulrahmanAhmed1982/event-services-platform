@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Circle, Menu, X, type LucideIcon, BookOpen, BookmarkCheck, Building2, ClipboardCheck, ClipboardList, FileBadge, FilePlus2, Gavel, Headset, Inbox, Landmark, LayoutDashboard, Lightbulb, ListTree, Mail, MessageSquareWarning, MessagesSquare, Radar, ScrollText, Settings, ShieldCheck, Star, Tags, Truck, UserCog, UsersRound, Wallet } from "lucide-react";
-const ICONS: Record<string, LucideIcon> = { BookOpen, BookmarkCheck, Building2, ClipboardCheck, ClipboardList, FileBadge, FilePlus2, Gavel, Headset, Inbox, Landmark, LayoutDashboard, Lightbulb, ListTree, Mail, MessageSquareWarning, MessagesSquare, Radar, ScrollText, Settings, ShieldCheck, Star, Tags, Truck, UserCog, UsersRound, Wallet };
+import { Circle, Menu, X, type LucideIcon, Bell, UserRound, BookOpen, BookmarkCheck, Building2, ClipboardCheck, ClipboardList, FileBadge, FilePlus2, Gavel, Headset, Inbox, Landmark, LayoutDashboard, Lightbulb, ListTree, Mail, MessageSquareWarning, MessagesSquare, Radar, ScrollText, Settings, ShieldCheck, Star, Tags, Truck, UserCog, UsersRound, Wallet } from "lucide-react";
+const ICONS: Record<string, LucideIcon> = { Bell, UserRound, BookOpen, BookmarkCheck, Building2, ClipboardCheck, ClipboardList, FileBadge, FilePlus2, Gavel, Headset, Inbox, Landmark, LayoutDashboard, Lightbulb, ListTree, Mail, MessageSquareWarning, MessagesSquare, Radar, ScrollText, Settings, ShieldCheck, Star, Tags, Truck, UserCog, UsersRound, Wallet };
 import type { NavItem } from "./nav";
 import { cx } from "@/components/ui";
 
