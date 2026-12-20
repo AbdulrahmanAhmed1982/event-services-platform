@@ -32,7 +32,7 @@ export async function audit(input: AuditInput) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(424242)`;
     const prev = await tx.auditLog.findFirst({ orderBy: { seq: "desc" }, select: { hash: true } });
     const createdAt = new Date();
-    const payload = JSON.stringify({ ...input, ip, createdAt: createdAt.toISOString(), prev: prev?.hash ?? null });
+    const payload = canonical({ actorId: input.actorId ?? null, actorRole: input.actorRole ?? null, orgRef: input.orgRef ?? null, action: input.action, targetType: input.targetType ?? null, targetId: input.targetId ?? null, result: input.result ?? "OK", ip, meta: input.meta ?? null, createdAt, prevHash: prev?.hash ?? null });
     await tx.auditLog.create({
       data: {
         actorId: input.actorId ?? null,
@@ -52,11 +52,26 @@ export async function audit(input: AuditInput) {
   });
 }
 
+/** Stable serialisation (sorted keys) so the hash can be recomputed from stored rows (jsonb reorders keys). */
+function stable(v: unknown): string {
+  if (v === null || v === undefined) return "null";
+  if (v instanceof Date) return JSON.stringify(v.toISOString());
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (typeof v === "object") return `{${Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
+function canonical(r: { actorId: string | null; actorRole: string | null; orgRef: string | null; action: string; targetType: string | null; targetId: string | null; result: string; ip: string | null; meta: unknown; createdAt: Date; prevHash: string | null }) {
+  return stable(r);
+}
+
+/** Verifies linkage and recomputes every row's hash: any edit, insertion or deletion is detected. */
 export async function verifyAuditChain(limit = 5000) {
   const rows = await db.auditLog.findMany({ orderBy: { seq: "asc" }, take: limit });
   let prev: string | null = null;
   for (const r of rows) {
     if (r.prevHash !== prev) return { ok: false, brokenAt: r.seq };
+    const h = sha256(canonical({ actorId: r.actorId, actorRole: r.actorRole, orgRef: r.orgRef, action: r.action, targetType: r.targetType, targetId: r.targetId, result: r.result, ip: r.ip, meta: r.meta, createdAt: r.createdAt, prevHash: r.prevHash }));
+    if (h !== r.hash) return { ok: false, brokenAt: r.seq };
     prev = r.hash;
   }
   return { ok: true, checked: rows.length };

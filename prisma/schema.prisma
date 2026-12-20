@@ -495,6 +495,8 @@ model ServiceRequest {
   closedAt           DateTime?
   feeMode            String? // PERCENT, FIXED — snapshot at initial approval
   feeValue           Decimal?      @db.Decimal(10, 4)
+  feeWhoPays         String? // ADDED_TO_CLIENT, DEDUCTED_FROM_SUPPLIER — snapshot
+  feeVatPercent      Decimal?      @db.Decimal(5, 2)
   acceptedOfferId    String?       @unique
   cancelReason       String?
   submittedAt        DateTime?

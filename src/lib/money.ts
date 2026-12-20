@@ -19,3 +19,20 @@ export function fmtMoney(n: number | string | { toString(): string } | null | un
   if (n == null) return "—";
   return new Intl.NumberFormat(locale === "ar" ? "ar-AE" : "en-AE", { style: "currency", currency: "AED", maximumFractionDigits: 2 }).format(Number(n.toString()));
 }
+
+export type FeeSnapshot = { mode: string | null; value: number | null; whoPays: string | null; vatPercent: number | null };
+
+/**
+ * Full price breakdown shown before approval (report §12): the offer amount, the platform fee and VAT on the fee,
+ * what the client pays and what the supplier receives. Who carries the fee follows the owner's setting.
+ */
+export function breakdown(amount: number, f: FeeSnapshot) {
+  const fee = feeFor(amount, f.mode, f.value);
+  const feeVat = round2((fee * (f.vatPercent ?? 0)) / 100);
+  const added = f.whoPays === "ADDED_TO_CLIENT";
+  return {
+    amount: round2(amount), fee, feeVat,
+    clientTotal: round2(added ? amount + fee + feeVat : amount),
+    supplierNet: round2(added ? amount : amount - fee - feeVat),
+  };
+}

@@ -21,7 +21,7 @@ export async function SiteHeader({ l }: { l: Locale }) {
     { href: `/${l}/contact`, label: t("خدمة المتعاملين", "Customer care") },
   ];
   return (
-    <header className="sticky top-0 z-50 border-b border-gold-400/15 bg-ink-950/85 text-ivory backdrop-blur-xl supports-[backdrop-filter]:bg-ink-950/70">
+    <header className="sticky top-0 z-50 border-b border-gold-400/15 bg-ink-950/95 text-ivory backdrop-blur-xl">
       <div className="mx-auto flex h-18 max-w-7xl items-center gap-6 px-5 sm:px-8">
         <Link href={`/${l}`} className="group flex items-center gap-3" aria-label={t(s.brandNameAr, s.brandNameEn)}>
           <StarMark className="size-9 text-gold-300 transition-transform duration-700 group-hover:rotate-45" />
