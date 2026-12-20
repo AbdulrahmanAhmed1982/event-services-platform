@@ -1,0 +1,1176 @@
+// Event Services Platform — data model (report section 18)
+// Every business entity has id, createdAt, updatedAt. Audit trail lives in AuditLog.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+enum AccountKind {
+  PLATFORM
+  ENTITY
+  SUPPLIER
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+model User {
+  id             String      @id @default(cuid())
+  email          String      @unique
+  phone          String?
+  name           String
+  title          String?
+  passwordHash   String
+  locale         String      @default("ar")
+  kind           AccountKind
+  // Roles: platform: OWNER, AUDITOR, CARE, FINANCE, GROWTH
+  //        entity:   ENTITY_ADMIN, REQUESTER, REVIEWER, FIN_APPROVER, FINAL_APPROVER
+  //        supplier: SUPPLIER_ADMIN, SUP_REQUESTS, SUP_OFFERS, SUP_PROFILE, SUP_DOCUMENTS, SUP_FINANCE
+  roles          String[]
+  financialLimit Decimal?    @db.Decimal(14, 2)
+  status         UserStatus  @default(ACTIVE)
+  entityId       String?
+  entity         Entity?     @relation(fields: [entityId], references: [id])
+  supplierId     String?
+  supplier       Supplier?   @relation(fields: [supplierId], references: [id])
+  failedLogins   Int         @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  emailVerified  Boolean     @default(false)
+  createdById    String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  sessions          Session[]
+  otps              OtpCode[]
+  notifications     Notification[]
+  notificationPrefs NotificationPreference[]
+  savedSearches     SavedSearch[]
+  messages          Message[]
+
+  @@index([entityId])
+  @@index([supplierId])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String // LOGIN, RECOVERY, SENSITIVE
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+model Sequence {
+  name  String
+  year  Int
+  value Int    @default(0)
+
+  @@id([name, year])
+}
+
+// ───────────────────────────── Organisations ─────────────────────────────
+
+enum EntityStatus {
+  PENDING
+  APPROVED
+  INCOMPLETE
+  SUSPENDED
+  REJECTED
+}
+
+model Entity {
+  id             String       @id @default(cuid())
+  code           String?      @unique // ENT-YYYY-NNNNN, issued on approval
+  legalName      String
+  nameEn         String?
+  orgType        String // GOVERNMENT, SEMI_GOV, ORGANIZER, HOTEL, VENUE, CLUB, FEDERATION, UNIVERSITY, CULTURAL, PRIVATE, OTHER
+  licenseNumber  String?
+  emirate        String
+  address        String?
+  website        String?
+  billingName    String?
+  billingAddress String?
+  taxNumber      String?
+  status         EntityStatus @default(PENDING)
+  statusReason   String?
+  approvedAt     DateTime?
+  approvedById   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  users            User[]
+  requests         ServiceRequest[]
+  tenders          Tender[]
+  ratings          Rating[]
+  documents        Document[]
+  missingRequests  MissingServiceRequest[]
+  acceptances      AgreementAcceptance[]
+  cases            CustomerCase[]
+}
+
+enum SupplierStatus {
+  PROPOSED
+  APPROVED_FOR_CONTACT
+  CONTACTED
+  UNDER_REVIEW
+  INCOMPLETE_DOCS
+  APPROVED
+  SUSPENDED
+  EXCLUDED
+  REJECTED
+}
+
+enum SupplierLevel {
+  NONE
+  APPROVED
+  DISTINGUISHED
+  TRUSTED
+}
+
+model Supplier {
+  id                 String         @id @default(cuid())
+  code               String?        @unique // SUP-YYYY-NNNNN
+  legalName          String
+  tradeName          String?
+  tradeNameEn        String?
+  logoFileId         String?
+  foundedYear        Int?
+  legalForm          String?
+  bioAr              String?
+  bioEn              String?
+  emirate            String
+  city               String?
+  address            String?
+  coverage           String[] // emirates covered
+  canTravel          Boolean        @default(false)
+  travelNote         String?
+  workingHours       String?
+  teamSize           Int?
+  equipment          String?
+  capabilities       String?
+  maxConcurrent      Int?
+  urgentReadiness    String?
+  minLeadDays        Int?
+  eventSizes         String[] // SMALL, MEDIUM, LARGE, MEGA
+  notOffered         String?
+  pastWork           String?
+  conflictDisclosure String?
+  contactEmail       String?
+  contactPhone       String?
+  emergencyContact   String?
+  status             SupplierStatus @default(UNDER_REVIEW)
+  statusReason       String?
+  suspendedAuto      Boolean        @default(false)
+  level              SupplierLevel  @default(NONE)
+  lastVerifiedAt     DateTime?
+  approvedAt         DateTime?
+  approvedById       String?
+  submittedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  users        User[]
+  services     SupplierService[]
+  documents    Document[]
+  bankAccounts SupplierBankAccount[]
+  offers       Offer[]
+  requests     ServiceRequest[]      @relation("SelectedSupplier")
+  payouts      Payout[]
+  ratings      Rating[]
+  bids         TenderBid[]
+  invites      TenderInvite[]
+  proposals    ServiceProposal[]
+  acceptances  AgreementAcceptance[]
+}
+
+// ───────────────────────────── Catalog ─────────────────────────────
+
+enum ServiceKind {
+  CONSULTING
+  ADDITIONAL
+  EXECUTIVE
+  MARKETING
+}
+
+model TaxonomyNode {
+  id       String      @id @default(cuid())
+  slug     String      @unique
+  kind     ServiceKind
+  nameAr   String
+  nameEn   String
+  descAr   String?
+  descEn   String?
+  icon     String?
+  order    Int         @default(0)
+  status   String      @default("APPROVED") // PROPOSED, APPROVED, SUSPENDED
+  services ServiceCard[]
+}
+
+enum CardStatus {
+  DRAFT
+  INCOMPLETE
+  APPROVED_CLOSED
+  OPEN
+  SUSPENDED
+}
+
+model ServiceCard {
+  id               String       @id @default(cuid())
+  code             String       @unique // internal code, never shown publicly
+  slug             String       @unique
+  nodeId           String
+  node             TaxonomyNode @relation(fields: [nodeId], references: [id])
+  kind             ServiceKind
+  marketingNature  String? // A (consulting), M (supplier), K (both)
+  nameAr           String
+  nameEn           String
+  summaryAr        String
+  summaryEn        String
+  descriptionAr    String?
+  descriptionEn    String?
+  includesAr       String?
+  includesEn       String?
+  excludesAr       String?
+  excludesEn       String?
+  responsibilityAr String?
+  responsibilityEn String?
+  requirementsAr   String?
+  requirementsEn   String?
+  documentsAr      String?
+  documentsEn      String?
+  scopeNoteAr      String?
+  scopeNoteEn      String?
+  requestTypes     String[] // CONSULTATION, EXECUTION, SUPPLY, RENTAL, OPERATION, TRAINING, SUPPORT, STUDY
+  eventSizes       String[]
+  audienceNote     String?
+  emirates         String[]
+  durationNote     String?
+  durationDays     Int?
+  conflictCheck    Boolean      @default(false)
+  status           CardStatus   @default(DRAFT)
+  version          Int          @default(1)
+  changeReason     String?
+  approvedById     String?
+  approvedAt       DateTime?
+  image            String?
+  order            Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  checkpoints  CheckpointTemplate[]
+  suppliers    SupplierService[]
+  versions     ServiceCardVersion[]
+  requests     ServiceRequest[]
+  ratings      Rating[]
+  tenders      Tender[]
+}
+
+model ServiceCardVersion {
+  id        String      @id @default(cuid())
+  serviceId String
+  service   ServiceCard @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json
+  reason    String?
+  actorId   String?
+  createdAt DateTime    @default(now())
+}
+
+model CheckpointTemplate {
+  id          String      @id @default(cuid())
+  serviceId   String
+  service     ServiceCard @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  order       Int
+  titleAr     String
+  titleEn     String
+  criteriaAr  String?
+  criteriaEn  String?
+  evidenceAr  String?
+  evidenceEn  String?
+  responsible String? // SUPPLIER, ENTITY, PLATFORM
+  relativeDay Int?
+}
+
+model SupplierService {
+  id         String      @id @default(cuid())
+  supplierId String
+  supplier   Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  serviceId  String
+  service    ServiceCard @relation(fields: [serviceId], references: [id])
+  share      String? // exact share / sub-specialty
+  durationDays Int?
+  status     String      @default("PENDING") // PENDING, APPROVED, SUSPENDED, REJECTED
+  approvedAt DateTime?
+  approvedById String?
+  createdAt  DateTime    @default(now())
+  pricing    Pricing[]
+
+  @@unique([supplierId, serviceId])
+}
+
+model Pricing {
+  id                String          @id @default(cuid())
+  supplierServiceId String
+  supplierService   SupplierService @relation(fields: [supplierServiceId], references: [id], onDelete: Cascade)
+  unit              String // HOUR, DAY, PERSON, METER, DEVICE, REQUEST, PROJECT, PACKAGE
+  price             Decimal         @db.Decimal(14, 2)
+  minCharge         Decimal?        @db.Decimal(14, 2)
+  currency          String          @default("AED")
+  includes          String?
+  excludes          String?
+  vatIncluded       Boolean         @default(false)
+  paymentTerms      String?
+  cancellationTerms String?
+  validUntil        DateTime?
+  status            String          @default("PROPOSED") // PROPOSED, PENDING, APPROVED, EXPIRED, REJECTED
+  approvedById      String?
+  approvedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+// ───────────────────────────── Files & documents ─────────────────────────────
+
+model StoredFile {
+  id           String   @id @default(cuid())
+  storageKey   String   @unique
+  originalName String
+  mime         String
+  size         Int
+  sha256       String
+  scanStatus   String   @default("CLEAN") // PENDING, CLEAN, REJECTED
+  uploadedById String?
+  createdAt    DateTime @default(now())
+}
+
+model Document {
+  id          String    @id @default(cuid())
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  entityId    String?
+  entity      Entity?   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  requestId   String?
+  request     ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  docType     String // TRADE_LICENSE, PERMIT, INSURANCE, ACCREDITATION, CERTIFICATE, BANK_PROOF, EVENT_FILE, OTHER
+  title       String?
+  essential   Boolean   @default(false)
+  issuer      String?
+  number      String?
+  scope       String?
+  issueDate   DateTime?
+  expiryDate  DateTime?
+  fileId      String
+  status      String    @default("UNDER_REVIEW") // UNDER_REVIEW, VALID, EXPIRING, EXPIRED, REJECTED
+  reviewNote  String?
+  reviewedById String?
+  reviewedAt  DateTime?
+  alertStage  Int       @default(0) // 0 none, 60, 30, 7, 1 (expired)
+  uploadedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([supplierId])
+  @@index([expiryDate])
+}
+
+// ───────────────────────────── Agreements ─────────────────────────────
+
+model Agreement {
+  id          String   @id @default(cuid())
+  type        String // SUPPLIER, ENTITY
+  version     String
+  titleAr     String
+  titleEn     String
+  bodyAr      String
+  bodyEn      String
+  summaryAr   String
+  summaryEn   String
+  changeNote  String?
+  material    Boolean  @default(true)
+  hash        String
+  isCurrent   Boolean  @default(false)
+  publishedAt DateTime @default(now())
+  acceptances AgreementAcceptance[]
+}
+
+model AgreementAcceptance {
+  id          String    @id @default(cuid())
+  agreementId String
+  agreement   Agreement @relation(fields: [agreementId], references: [id])
+  userId      String
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  entityId    String?
+  entity      Entity?   @relation(fields: [entityId], references: [id])
+  role        String
+  hash        String
+  ip          String?
+  acceptedAt  DateTime  @default(now())
+}
+
+// ───────────────────────────── Requests ─────────────────────────────
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  NEEDS_COMPLETION
+  PENDING_OWNER_APPROVAL
+  NO_SUPPLIER
+  SENT_TO_SUPPLIER
+  SUPPLIER_RESPONDED
+  AWAITING_INITIAL_APPROVAL
+  IN_PROGRESS
+  FINAL_APPROVED
+  CLOSED
+  CANCELLED
+}
+
+model ServiceRequest {
+  id                 String        @id @default(cuid())
+  number             String?       @unique // REQ-YYYY-NNNNN
+  entityId           String
+  entity             Entity        @relation(fields: [entityId], references: [id])
+  createdById        String
+  serviceId          String
+  service            ServiceCard   @relation(fields: [serviceId], references: [id])
+  supplierId         String?
+  supplier           Supplier?     @relation("SelectedSupplier", fields: [supplierId], references: [id])
+  tenderId           String?       @unique
+  eventName          String
+  eventType          String
+  eventDate          DateTime?
+  eventEndDate       DateTime?
+  location           String
+  emirate            String
+  setting            String? // INDOOR, OUTDOOR, MIXED
+  audienceSize       Int?
+  audienceCategories String?
+  scope              String
+  quantities         String?
+  constraints        String?
+  contactName        String?
+  contactRole        String?
+  supervisionPackage Boolean       @default(false)
+  status             RequestStatus @default(DRAFT)
+  version            Int           @default(1)
+  sensitive          Boolean       @default(false)
+  auditNotes         String?
+  auditedById        String?
+  auditedAt          DateTime?
+  ownerApprovedById  String?
+  responseDueAt      DateTime?
+  startedAt          DateTime?
+  dueAt              DateTime?
+  finalApprovedAt    DateTime?
+  closedAt           DateTime?
+  feeMode            String? // PERCENT, FIXED — snapshot at initial approval
+  feeValue           Decimal?      @db.Decimal(10, 4)
+  acceptedOfferId    String?       @unique
+  cancelReason       String?
+  submittedAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  documents      Document[]
+  clarifications Clarification[]
+  offers         Offer[]          @relation("RequestOffers")
+  checkpoints    RequestCheckpoint[]
+  deliverables   Deliverable[]
+  comments       Comment[]
+  approvals      Approval[]
+  objections     Objection[]
+  invoices       Invoice[]
+  payments       Payment[]
+  payouts        Payout[]
+  ratings        Rating[]
+  conversations  Conversation[]
+  events         RequestEvent[]
+  searchCases    SupplierSearchCase[]
+
+  @@index([entityId])
+  @@index([supplierId])
+  @@index([status])
+}
+
+model RequestEvent {
+  id        String         @id @default(cuid())
+  requestId String
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  type      String
+  actorId   String?
+  note      String?
+  data      Json?
+  createdAt DateTime       @default(now())
+}
+
+model Clarification {
+  id           String         @id @default(cuid())
+  requestId    String
+  request      ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fromRole     String // AUDITOR, SUPPLIER
+  question     String
+  askedById    String
+  answer       String?
+  answeredById String?
+  answeredAt   DateTime?
+  createdAt    DateTime       @default(now())
+}
+
+model Offer {
+  id                String         @id @default(cuid())
+  requestId         String
+  request           ServiceRequest @relation("RequestOffers", fields: [requestId], references: [id], onDelete: Cascade)
+  supplierId        String
+  supplier          Supplier       @relation(fields: [supplierId], references: [id])
+  responseType      String // ACCEPT, DECLINE, CLARIFY, OFFER
+  amount            Decimal?       @db.Decimal(14, 2)
+  unit              String?
+  quantity          Decimal?       @db.Decimal(12, 2)
+  includes          String?
+  excludes          String?
+  vatIncluded       Boolean        @default(false)
+  durationDays      Int?
+  readiness         String?
+  documentsNote     String?
+  paymentTerms      String?
+  cancellationTerms String?
+  validUntil        DateTime?
+  message           String?
+  declineReason     String?
+  milestones        Json? // [{title, percent}] proposed payment schedule
+  status            String         @default("SUBMITTED") // SUBMITTED, SELECTED, NOT_SELECTED, WITHDRAWN, EXPIRED
+  submittedById     String
+  createdAt         DateTime       @default(now())
+}
+
+model RequestCheckpoint {
+  id             String         @id @default(cuid())
+  requestId      String
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  order          Int
+  title          String
+  criteria       String?
+  evidence       String?
+  responsible    String?
+  dueDate        DateTime?
+  paymentPercent Decimal?       @db.Decimal(5, 2)
+  status         String         @default("NOT_STARTED") // NOT_STARTED, IN_PROGRESS, SUBMITTED, CHANGES_REQUESTED, APPROVED, DISPUTED
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  delayReason    String?
+  deliverables   Deliverable[]
+}
+
+model Deliverable {
+  id           String             @id @default(cuid())
+  requestId    String
+  request      ServiceRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  checkpointId String?
+  checkpoint   RequestCheckpoint? @relation(fields: [checkpointId], references: [id])
+  title        String
+  createdAt    DateTime           @default(now())
+  versions     DeliverableVersion[]
+}
+
+model DeliverableVersion {
+  id            String      @id @default(cuid())
+  deliverableId String
+  deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  versionNo     Int
+  fileId        String?
+  note          String?
+  status        String      @default("SUBMITTED") // SUBMITTED, CHANGES_REQUESTED, APPROVED, SUPERSEDED
+  submittedById String
+  createdAt     DateTime    @default(now())
+  comments      Comment[]
+
+  @@unique([deliverableId, versionNo])
+}
+
+model Comment {
+  id                   String              @id @default(cuid())
+  requestId            String
+  request              ServiceRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  deliverableVersionId String?
+  deliverableVersion   DeliverableVersion? @relation(fields: [deliverableVersionId], references: [id])
+  checkpointId         String?
+  authorId             String
+  authorSide           String // ENTITY, SUPPLIER, PLATFORM
+  kind                 String // COMMENT, CHANGE_REQUEST, RESPONSE
+  itemRef              String? // item / clause noted
+  body                 String
+  impactScope          String?
+  impactPrice          Decimal?            @db.Decimal(14, 2)
+  impactDays           Int?
+  createdAt            DateTime            @default(now())
+}
+
+model Approval {
+  id             String         @id @default(cuid())
+  requestId      String
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  type           String // INITIAL, MILESTONE, FINAL, CLOSURE
+  checkpointId   String?
+  approverId     String
+  approverRole   String
+  note           String?
+  idempotencyKey String         @unique
+  createdAt      DateTime       @default(now())
+}
+
+model Objection {
+  id           String         @id @default(cuid())
+  requestId    String
+  request      ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  checkpointId String?
+  raisedById   String
+  reason       String
+  heldAmount   Decimal?       @db.Decimal(14, 2)
+  status       String         @default("OPEN") // OPEN, RESOLVED_RELEASE, RESOLVED_REFUND
+  resolution   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+}
+
+// ───────────────────────────── Finance ─────────────────────────────
+
+model Invoice {
+  id           String         @id @default(cuid())
+  number       String         @unique // INV-YYYY-NNNNN
+  requestId    String
+  request      ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  checkpointId String?
+  kind         String // MILESTONE (client pays), PLATFORM_FEE (supplier-billed fee)
+  label        String
+  amount       Decimal        @db.Decimal(14, 2)
+  fee          Decimal        @db.Decimal(14, 2)
+  vat          Decimal        @db.Decimal(14, 2) @default(0)
+  total        Decimal        @db.Decimal(14, 2)
+  status       String         @default("DUE") // PENDING (not yet due), DUE, PAID, HELD, VOID, REFUNDED
+  dueAt        DateTime?
+  paidAt       DateTime?
+  createdAt    DateTime       @default(now())
+  payments     Payment[]
+}
+
+model Payment {
+  id             String         @id @default(cuid())
+  requestId      String
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        Invoice        @relation(fields: [invoiceId], references: [id])
+  amount         Decimal        @db.Decimal(14, 2)
+  method         String // BANK_TRANSFER, GATEWAY
+  reference      String?
+  status         String         @default("PENDING") // PENDING, CONFIRMED, FAILED, REFUNDED
+  idempotencyKey String         @unique
+  gatewayRef     String?
+  submittedById  String
+  confirmedById  String?
+  confirmedAt    DateTime?
+  createdAt      DateTime       @default(now())
+}
+
+model Payout {
+  id            String         @id @default(cuid())
+  requestId     String
+  request       ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  supplierId    String
+  supplier      Supplier       @relation(fields: [supplierId], references: [id])
+  invoiceId     String?        @unique
+  checkpointId  String?
+  gross         Decimal        @db.Decimal(14, 2)
+  fee           Decimal        @db.Decimal(14, 2)
+  net           Decimal        @db.Decimal(14, 2)
+  status        String         @default("PENDING_VERIFICATION") // PENDING_VERIFICATION, DUE, HELD, TRANSFERRED, CANCELLED
+  holdReason    String?
+  bankAccountId String?
+  transferRef   String?
+  transferredAt DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model SupplierBankAccount {
+  id            String    @id @default(cuid())
+  supplierId    String
+  supplier      Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  ibanEnc       String
+  ibanLast4     String
+  beneficiary   String
+  bankName      String
+  bankCode      String?
+  currency      String    @default("AED")
+  country       String    @default("AE")
+  swift         String?
+  proofFileId   String?
+  nameMatches   Boolean   @default(false)
+  status        String    @default("PENDING") // PENDING, INCOMPLETE, ACTIVE, SUSPENDED, REJECTED, REPLACED
+  reviewNote    String?
+  activeFrom    DateTime? // safety window after change
+  approvedById  String?
+  approvedAt    DateTime?
+  createdById   String
+  createdAt     DateTime  @default(now())
+}
+
+// ───────────────────────────── Ratings ─────────────────────────────
+
+model Rating {
+  id             String         @id @default(cuid())
+  requestId      String
+  request        ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind           String // SUPPLIER, PLATFORM, SERVICE
+  entityId       String
+  entity         Entity         @relation(fields: [entityId], references: [id])
+  supplierId     String?
+  supplier       Supplier?      @relation(fields: [supplierId], references: [id])
+  serviceId      String?
+  service        ServiceCard?   @relation(fields: [serviceId], references: [id])
+  scores         Json
+  overall        Decimal        @db.Decimal(3, 2)
+  comment        String?
+  suggestion     String?
+  hideEntityName Boolean        @default(true)
+  status         String         @default("UNDER_REVIEW") // UNDER_REVIEW, PUBLISHED
+  editableUntil  DateTime
+  reply          String?
+  repliedAt      DateTime?
+  createdById    String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([requestId, kind])
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  titleAr   String
+  titleEn   String
+  bodyAr    String?
+  bodyEn    String?
+  link      String?
+  essential Boolean   @default(true)
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model NotificationPreference {
+  id     String  @id @default(cuid())
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String
+  email  Boolean @default(true)
+
+  @@unique([userId, type])
+}
+
+model EmailOutbox {
+  id        String    @id @default(cuid())
+  to        String
+  subject   String
+  html      String
+  status    String    @default("QUEUED") // QUEUED, SENT, FAILED, LOGGED
+  error     String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// ───────────────────────────── Customer care ─────────────────────────────
+
+model CustomerCase {
+  id             String        @id @default(cuid())
+  ref            String        @unique // CASE-YYYY-NNNNN
+  kind           String // COMPLAINT, INQUIRY, SUGGESTION
+  category       String // REQUEST, SUPPLIER, PAYMENT, QUALITY, SAFETY, TECHNICAL, PRIVACY, OTHER
+  priority       String        @default("NORMAL") // NORMAL, URGENT, SAFETY
+  subject        String
+  body           String
+  requestId      String?
+  supplierCode   String?
+  entityId       String?
+  entity         Entity?       @relation(fields: [entityId], references: [id])
+  createdById    String?
+  guestName      String?
+  guestEmail     String?
+  guestTokenHash String?
+  status         String        @default("RECEIVED") // RECEIVED, IN_PROGRESS, AWAITING_REPLY, ESCALATED, RESOLVED
+  assignedToId   String?
+  dueAt          DateTime?
+  decision       String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  messages       CaseMessage[]
+}
+
+model CaseMessage {
+  id        String       @id @default(cuid())
+  caseId    String
+  case      CustomerCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  authorId  String?
+  side      String // CUSTOMER, CARE, OWNER, INTERNAL
+  body      String
+  fileId    String?
+  createdAt DateTime     @default(now())
+}
+
+// ───────────────────────────── Chat ─────────────────────────────
+
+model Conversation {
+  id        String          @id @default(cuid())
+  requestId String?
+  request   ServiceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  tenderId  String?
+  channel   String // ENTITY_SUPPLIER, ENTITY_PLATFORM, SUPPLIER_PLATFORM, TENDER
+  createdAt DateTime        @default(now())
+  messages  Message[]
+
+  @@unique([requestId, channel])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id])
+  senderSide     String // ENTITY, SUPPLIER, PLATFORM
+  body           String
+  fileId         String?
+  checkpointId   String?
+  pinned         Boolean      @default(false)
+  flagged        Boolean      @default(false)
+  flagReason     String?
+  aiAssisted     Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  reads          MessageRead[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageRead {
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  readAt    DateTime @default(now())
+
+  @@id([messageId, userId])
+}
+
+// ───────────────────────────── Growth & catalog development ─────────────────────────────
+
+model CoreRecord {
+  id             String   @id @default(cuid())
+  code           String   @unique // CORE-NNNN internal
+  companyName    String
+  serviceHint    String?
+  share          String?
+  classification String?
+  contactStatus  String   @default("PROPOSED") // PROPOSED, APPROVED_FOR_CONTACT, CONTACTED, REPLIED_NO_OFFER, OFFER_RECEIVED, UNDER_AGREEMENT, AGREED, UNDELIVERABLE, EXCLUDED
+  nextStep       String?
+  notes          String?
+  supplierId     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model SupplierSearchCase {
+  id                String          @id @default(cuid())
+  ref               String          @unique // SRCH-YYYY-NNNNN
+  requestId         String?
+  request           ServiceRequest? @relation(fields: [requestId], references: [id])
+  missingRequestId  String?
+  serviceId         String?
+  reason            String // NEW_SERVICE, NO_SUPPLIER
+  specs             String
+  status            String          @default("SEARCHING") // NO_SUPPLIER, SEARCHING, CANDIDATES_PENDING, CONTACTING, OFFERS_RECEIVED, AGREEMENT, AVAILABLE, UNAVAILABLE
+  followUpAt        DateTime?
+  publicNote        String?
+  alternatives      String?
+  unavailableReason String?
+  linkedSupplierId  String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  candidates        SearchCandidate[]
+}
+
+model SearchCandidate {
+  id            String             @id @default(cuid())
+  caseId        String
+  case          SupplierSearchCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  companyName   String
+  source        String
+  specialty     String?
+  evidence      String?
+  conflict      String?
+  status        String             @default("PROPOSED") // PROPOSED, APPROVED_TO_CONTACT, REJECTED, CONTACTED, OFFER_RECEIVED, AGREED, REGISTERED
+  decisionNote  String?
+  decidedById   String?
+  supplierId    String?
+  createdAt     DateTime           @default(now())
+}
+
+model ServiceProposal {
+  id                String    @id @default(cuid())
+  ref               String    @unique // PRP-YYYY-NNNNN
+  supplierId        String
+  supplier          Supplier  @relation(fields: [supplierId], references: [id])
+  createdById       String
+  proposalType      String // NEW, ADD_SHARE, EXPAND
+  existingServiceId String?
+  nameAr            String
+  nameEn            String
+  kind              ServiceKind
+  nodeId            String?
+  requestTypes      String[]
+  description       String
+  includes          String?
+  excludes          String?
+  checkpoints       String?
+  requirements      String?
+  durationNote      String?
+  readiness         String?
+  coverage          String[]
+  pricingNote       String?
+  licensesNote      String?
+  subcontracting    String?
+  references        String?
+  declaration       Boolean   @default(false)
+  status            String    @default("DRAFT") // DRAFT, SUBMITTED, UNDER_AUDIT, INCOMPLETE, PENDING_AGREEMENT, APPROVED, MERGED, REJECTED
+  auditNote         String?
+  mergedServiceId   String?
+  decidedById       String?
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model MissingServiceRequest {
+  id                 String   @id @default(cuid())
+  ref                String   @unique // MSR-YYYY-NNNNN
+  entityId           String?
+  entity             Entity?  @relation(fields: [entityId], references: [id])
+  createdById        String?
+  guestName          String?
+  guestEmail         String?
+  guestPhone         String?
+  guestOrg           String?
+  description        String
+  goal               String?
+  outputs            String?
+  searchedFor        String?
+  eventType          String?
+  location           String?
+  emirate            String?
+  setting            String?
+  eventDate          DateTime?
+  neededBy           DateTime?
+  audience           String?
+  constraints        String?
+  budgetNote         String?
+  notifyOnAvailable  Boolean  @default(true)
+  consent            Boolean  @default(false)
+  suggestedKind      ServiceKind?
+  status             String   @default("RECEIVED") // RECEIVED, UNDER_AUDIT, AWAITING_CLARIFICATION, CONVERTED, SEARCHING, AVAILABLE, UNAVAILABLE, CANCELLED
+  clarification      String?
+  clarificationReply String?
+  convertedServiceId String?
+  publicNote         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model SavedSearch {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  query       String?
+  filters     Json
+  active      Boolean   @default(true)
+  lastMatchAt DateTime?
+  seenIds     String[]
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model SearchLog {
+  id          String   @id @default(cuid())
+  query       String?
+  filters     Json?
+  resultCount Int
+  mode        String   @default("TEXT") // TEXT, AI
+  createdAt   DateTime @default(now())
+}
+
+// ───────────────────────────── Tenders ─────────────────────────────
+
+model Tender {
+  id                String       @id @default(cuid())
+  ref               String       @unique // TND-YYYY-NNNNN
+  entityId          String
+  entity            Entity       @relation(fields: [entityId], references: [id])
+  createdById       String
+  serviceId         String
+  service           ServiceCard  @relation(fields: [serviceId], references: [id])
+  title             String
+  description       String
+  scope             String
+  requirements      String?
+  documentsNote     String?
+  location          String
+  emirate           String
+  eventDate         DateTime?
+  audience          String?
+  durationDays      Int?
+  bidDeadline       DateTime
+  paymentTerms      String?
+  selectionCriteria String
+  visibility        String       @default("CATEGORY") // CATEGORY, INVITE
+  disclosureRule    String       @default("ANONYMOUS_UNTIL_CLOSE") // ANONYMOUS_UNTIL_CLOSE, ANONYMOUS_ALWAYS
+  anonymousEntity   Boolean      @default(false)
+  status            String       @default("DRAFT") // DRAFT, UNDER_AUDIT, NEEDS_COMPLETION, OPEN, EVALUATING, AWARDED, CANCELLED, CLOSED_NO_BIDS
+  auditNote         String?
+  awardedBidId      String?
+  awardReason       String?
+  requestId         String?
+  cancelReason      String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  bids              TenderBid[]
+  invites           TenderInvite[]
+  clarifications    TenderClarification[]
+}
+
+model TenderInvite {
+  tenderId   String
+  tender     Tender   @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@id([tenderId, supplierId])
+}
+
+model TenderBid {
+  id                String   @id @default(cuid())
+  tenderId          String
+  tender            Tender   @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  supplierId        String
+  supplier          Supplier @relation(fields: [supplierId], references: [id])
+  amount            Decimal  @db.Decimal(14, 2)
+  unit              String?
+  includes          String?
+  excludes          String?
+  vatIncluded       Boolean  @default(false)
+  durationDays      Int
+  readiness         String?
+  documentsNote     String?
+  team              String?
+  subcontracting    String?
+  paymentTerms      String?
+  cancellationTerms String?
+  validUntil        DateTime?
+  hash              String
+  status            String   @default("SUBMITTED") // SUBMITTED, WITHDRAWN, AWARDED, NOT_AWARDED
+  submittedById     String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([tenderId, supplierId])
+}
+
+model TenderClarification {
+  id          String    @id @default(cuid())
+  tenderId    String
+  tender      Tender    @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  supplierId  String // never revealed to other bidders
+  question    String
+  answer      String?
+  published   Boolean   @default(false)
+  answeredAt  DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// ───────────────────────────── AI, audit, settings ─────────────────────────────
+
+model AiDecision {
+  id          String   @id @default(cuid())
+  userId      String?
+  kind        String // ASSIST, RECOMMEND, DRAFT, COMPARE, CHAT_SUMMARY
+  input       Json
+  output      Json
+  sources     Json?
+  model       String
+  finalChoice String?
+  status      String   @default("SUGGESTED")
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  seq        Int      @default(autoincrement()) @unique
+  actorId    String?
+  actorRole  String?
+  orgRef     String? // ENT/SUP code of acting org
+  action     String
+  targetType String?
+  targetId   String?
+  result     String   @default("OK")
+  ip         String?
+  meta       Json?
+  prevHash   String?
+  hash       String
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
