@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Event Services Platform · منصة خدمات الفعاليات
 
-## Getting Started
+A bilingual (Arabic RTL first, English LTR) marketplace for event services in the UAE. Government
+entities and event organisers find approved suppliers, send requests, compare offers, run sealed
+tenders, approve milestones, pay by bank transfer and rate the work. The platform audits requests,
+reviews suppliers and their documents, and keeps finance, customer care and the audit trail.
 
-First, run the development server:
+The build follows the technical report v0.3 (2026-12-20): 53 screens (S-01..S-53) and
+87 requirements (REQ-001..087). The brand name is still to be decided and is set in
+Admin → Settings.
+
+## Quick start (local)
+
+Requires Node 22+ and PostgreSQL 14+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env          # fill in DATABASE_URL, SESSION_SECRET, DATA_ENCRYPTION_KEY, CRON_SECRET
+npm install                   # also runs prisma generate
+npm run db:migrate            # apply migrations
+npm run db:seed               # catalogue, agreements, five platform staff accounts
+npm run db:seed:demo          # optional: labelled "[اختبار]" demo entities and suppliers
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Demo accounts (only after `db:seed:demo`; password `Demo#Test2026`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Organisation code | Email | Role |
+|---|---|---|
+| ENT-2026-00001 | entity.admin@demo.test | Entity admin (Abu Dhabi) |
+| ENT-2026-00002 | organizer.admin@demo.test | Entity admin (Dubai, English) |
+| SUP-2026-00001 | supplier.av@demo.test | Supplier admin |
+| SUP-2026-00002 | supplier.safety@demo.test | Supplier admin |
+| SUP-2026-00003 | supplier.marketing@demo.test | Supplier admin |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Platform staff (`owner@`, `auditor@`, `finance@`, `care@`, `growth@platform.local`) sign in without
+an organisation code. Their password is `SEED_STAFF_PASSWORD`, or a random one printed once by the seed.
+Sign-in uses a password and then a 6-digit code. Without SMTP, in development, the code is shown on screen.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
+| `npm run db:seed` | Idempotent base seed |
+| `npm run db:seed:demo` | Labelled demo data (refused in production unless `ALLOW_DEMO_SEED=true`) |
+| `npm test` | Unit tests (Vitest) |
+| `npm run typecheck` | TypeScript check |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database structure](docs/DATABASE.md)
+- [Environment variables, integrations and credentials](docs/ENVIRONMENT.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Admin guide](docs/ADMIN-GUIDE.md)
+- [Assumptions, open decisions and known issues](docs/ASSUMPTIONS.md)
+- [QA record](docs/QA.md)
+- [Image credits](public/images/CREDITS.md)
