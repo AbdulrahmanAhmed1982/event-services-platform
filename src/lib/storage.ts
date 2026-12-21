@@ -5,7 +5,7 @@ import { db } from "./db";
 import { randomToken, sha256 } from "./crypto";
 import { getSettings } from "./settings";
 
-const ROOT = path.resolve(process.env.STORAGE_DIR ?? "./storage");
+const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "./storage");
 
 // Magic-number sniffing so a renamed executable cannot pass as a PDF/image (report §20.1 file safety).
 function sniff(buf: Buffer): string | null {
@@ -38,7 +38,7 @@ export async function storeUpload(file: File, uploadedById?: string) {
 }
 
 export async function readStored(storageKey: string) {
-  const p = path.join(ROOT, storageKey);
+  const p = path.join(/* turbopackIgnore: true */ ROOT, storageKey);
   if (!p.startsWith(ROOT)) throw new Error("bad key");
   return readFile(p);
 }
