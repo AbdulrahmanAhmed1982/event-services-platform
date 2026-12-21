@@ -10,9 +10,15 @@ export function feeFor(amount: number, mode: string | null | undefined, value: n
 
 export function feeLabel(s: PlatformSettings["fee"], ar: boolean) {
   if (!s.approved) return ar ? "رسم المنصة بانتظار اعتماد مالك المنصة" : "Platform fee awaiting owner approval";
-  return s.mode === "PERCENT"
+  const base = s.mode === "PERCENT"
     ? ar ? `رسم المنصة المعلن: ${s.value}% من قيمة الطلب` : `Disclosed platform fee: ${s.value}% of the request value`
     : ar ? `رسم المنصة المعلن: ${s.value} درهم لكل طلب` : `Disclosed platform fee: AED ${s.value} per request`;
+  return s.provisional ? `${base} ${provisionalFeeNote(ar)}` : base;
+}
+
+/** Suffix shown wherever a temporary (launch) fee is displayed. */
+export function provisionalFeeNote(ar: boolean) {
+  return ar ? "(رسم مؤقت لفترة الإطلاق وقابل للتغيير؛ يُثبّت على الطلب عند الموافقة المبدئية)" : "(temporary launch fee, subject to change; frozen on a request at initial approval)";
 }
 
 export function fmtMoney(n: number | string | { toString(): string } | null | undefined, locale: "ar" | "en") {

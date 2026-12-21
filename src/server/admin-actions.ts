@@ -19,7 +19,7 @@ const rv = (...paths: string[]) => { for (const l of ["ar", "en"]) for (const p 
 /* ═════════════ Settings (S-44) ═════════════ */
 export const saveSettingsAction = act({
   schema: z.object({
-    brandNameAr: z.string().trim().min(2), brandNameEn: z.string().trim().min(2), legalEntity: z.string().trim().min(2), commercialPermitIssued: checkbox(),
+    brandNameAr: z.string().trim().min(2), brandNameEn: z.string().trim().min(2), legalEntity: z.string().trim().min(2), commercialPermitIssued: checkbox(), brandProvisional: checkbox(), feeProvisional: checkbox(),
     feeMode: z.enum(["PERCENT", "FIXED"]), feeValue: z.coerce.number().min(0).max(100000), vatPercent: z.coerce.number().min(0).max(100), whoPays: z.enum(["ADDED_TO_CLIENT", "DEDUCTED_FROM_SUPPLIER"]), feeApproved: checkbox(),
     pricesToVisitors: checkbox(), ratingsToVisitors: checkbox(), supplierCodeToVisitors: checkbox(), visitorMissingServiceForm: checkbox(), visitorAi: checkbox(),
     supplierResponseHours: z.coerce.number().int().min(1), reviewObjectionDays: z.coerce.number().int().min(1), ratingEditDays: z.coerce.number().int().min(1), supplierReplyDays: z.coerce.number().int().min(1),
@@ -33,8 +33,8 @@ export const saveSettingsAction = act({
   const before = await getSettings();
   const alerts = i.documentAlertsDays.split(/[,،\s]+/).map(Number).filter((n) => n > 0).sort((a, b) => b - a);
   const next: PlatformSettings = {
-    ...before, brandNameAr: i.brandNameAr, brandNameEn: i.brandNameEn, legalEntity: i.legalEntity, commercialPermitIssued: i.commercialPermitIssued,
-    fee: { mode: i.feeMode, value: i.feeValue, vatPercent: i.vatPercent, whoPays: i.whoPays, approved: i.feeApproved },
+    ...before, brandNameAr: i.brandNameAr, brandNameEn: i.brandNameEn, legalEntity: i.legalEntity, commercialPermitIssued: i.commercialPermitIssued, brandProvisional: i.brandProvisional,
+    fee: { mode: i.feeMode, value: i.feeValue, vatPercent: i.vatPercent, whoPays: i.whoPays, approved: i.feeApproved, provisional: i.feeApproved && i.feeProvisional },
     visibility: { pricesToVisitors: i.pricesToVisitors, ratingsToVisitors: i.ratingsToVisitors, supplierCodeToVisitors: i.supplierCodeToVisitors, visitorMissingServiceForm: i.visitorMissingServiceForm, visitorAi: i.visitorAi },
     deadlines: { supplierResponseHours: i.supplierResponseHours, reviewObjectionDays: i.reviewObjectionDays, ratingEditDays: i.ratingEditDays, supplierReplyDays: i.supplierReplyDays, caseResponseHours: { NORMAL: i.caseNormal, URGENT: i.caseUrgent, SAFETY: i.caseSafety }, bankSafetyHours: i.bankSafetyHours },
     documentAlertsDays: alerts.length ? alerts : before.documentAlertsDays, sensitiveThresholdAudience: i.sensitiveThresholdAudience,

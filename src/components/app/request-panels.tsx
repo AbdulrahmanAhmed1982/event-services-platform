@@ -190,7 +190,7 @@ export function SupplierResponse({ r, user, l, t, s }: P) {
               <TF name="declineReason" label={t("سبب الاعتذار", "Reason for declining")} multiline={2} />
             </div>
           </details>
-          <p className="text-xs text-muted">{t(`رسم المنصة: ${s.fee.approved ? `${s.fee.value}${s.fee.mode === "PERCENT" ? "%" : " درهم"} ${s.fee.whoPays === "DEDUCTED_FROM_SUPPLIER" ? "يُخصم من مستحقك" : "يُضاف على الجهة"}` : "بانتظار اعتماد المالك"}.`, `Platform fee: ${s.fee.approved ? `${s.fee.value}${s.fee.mode === "PERCENT" ? "%" : " AED"} ${s.fee.whoPays === "DEDUCTED_FROM_SUPPLIER" ? "deducted from your payout" : "added to the entity"}` : "awaiting owner approval"}.`)}</p>
+          <p className="text-xs text-muted">{t(`رسم المنصة: ${s.fee.approved ? `${s.fee.value}${s.fee.mode === "PERCENT" ? "%" : " درهم"} ${s.fee.whoPays === "DEDUCTED_FROM_SUPPLIER" ? "يُخصم من مستحقك" : "يُضاف على الجهة"}${s.fee.provisional ? " — رسم مؤقت لفترة الإطلاق" : ""}` : "بانتظار اعتماد المالك"}.`, `Platform fee: ${s.fee.approved ? `${s.fee.value}${s.fee.mode === "PERCENT" ? "%" : " AED"} ${s.fee.whoPays === "DEDUCTED_FROM_SUPPLIER" ? "deducted from your payout" : "added to the entity"}${s.fee.provisional ? " — temporary launch fee" : ""}` : "awaiting owner approval"}.`)}</p>
           <div className="flex flex-wrap gap-2">
             <SubmitButton name="responseType" value="OFFER">{t("تقديم العرض", "Submit offer")}</SubmitButton>
             <SubmitButton name="responseType" value="ACCEPT" variant="ink">{t("قبول بالسعر المعتمد", "Accept at approved price")}</SubmitButton>
