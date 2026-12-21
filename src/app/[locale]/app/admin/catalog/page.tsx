@@ -32,9 +32,9 @@ export default async function AdminCatalog({ params, searchParams }: { params: P
                     <ActionForm action={saveNode} className="grid items-end gap-2 sm:grid-cols-[2fr_2fr_1.4fr_.6fr_1fr_auto]">
                       <input type="hidden" name="nodeId" value={n.id} />
                       <Input name="nameAr" defaultValue={n.nameAr} aria-label="nameAr" /><Input name="nameEn" defaultValue={n.nameEn} dir="ltr" aria-label="nameEn" />
-                      <select name="kind" defaultValue={n.kind} className="field-input">{optionsOf(KINDS, l).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+                      <select name="kind" aria-label={t("النوع", "Kind")} defaultValue={n.kind} className="field-input">{optionsOf(KINDS, l).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
                       <Input name="order" type="number" defaultValue={n.order} dir="ltr" aria-label="order" />
-                      <select name="status" defaultValue={n.status} className="field-input"><option value="APPROVED">{t("معتمدة", "Approved")}</option><option value="PROPOSED">{t("مقترحة", "Proposed")}</option><option value="SUSPENDED">{t("موقوفة", "Suspended")}</option></select>
+                      <select name="status" aria-label={t("الحالة", "Status")} defaultValue={n.status} className="field-input"><option value="APPROVED">{t("معتمدة", "Approved")}</option><option value="PROPOSED">{t("مقترحة", "Proposed")}</option><option value="SUSPENDED">{t("موقوفة", "Suspended")}</option></select>
                       <SubmitButton size="sm" variant="outline">{t("حفظ", "Save")} ({n._count.services})</SubmitButton>
                     </ActionForm>
                   </td>
@@ -69,8 +69,8 @@ export default async function AdminCatalog({ params, searchParams }: { params: P
       <Tabs active="cards" items={[{ key: "cards", href: base, label: t("البطاقات", "Cards") }, { key: "groups", href: `${base}?tab=groups`, label: t("المجموعات", "Groups"), count: nodes.length }]} />
       <form className="mb-4 flex flex-wrap gap-2">
         <Input name="q" defaultValue={sp.q} placeholder={t("ابحث بالاسم أو الرمز", "Search name or code")} className="max-w-xs" />
-        <select name="kind" defaultValue={sp.kind ?? ""} className="field-input max-w-48"><option value="">{t("كل الأنواع", "All kinds")}</option>{optionsOf(KINDS, l).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-        <select name="status" defaultValue={sp.status ?? ""} className="field-input max-w-48"><option value="">{t("كل الحالات", "All statuses")}</option>{optionsOf(CARD_STATUS, l).map((o) => <option key={o.value} value={o.value}>{o.label} ({c[o.value] ?? 0})</option>)}</select>
+        <select name="kind" aria-label={t("النوع", "Kind")} defaultValue={sp.kind ?? ""} className="field-input max-w-48"><option value="">{t("كل الأنواع", "All kinds")}</option>{optionsOf(KINDS, l).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <select name="status" aria-label={t("الحالة", "Status")} defaultValue={sp.status ?? ""} className="field-input max-w-48"><option value="">{t("كل الحالات", "All statuses")}</option>{optionsOf(CARD_STATUS, l).map((o) => <option key={o.value} value={o.value}>{o.label} ({c[o.value] ?? 0})</option>)}</select>
         <button className={btnClass("outline", "md")}>{t("تصفية", "Filter")}</button>
       </form>
       <Section>

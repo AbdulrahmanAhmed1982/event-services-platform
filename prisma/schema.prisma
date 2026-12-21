@@ -368,7 +368,7 @@ model StoredFile {
   mime         String
   size         Int
   sha256       String
-  scanStatus   String   @default("CLEAN") // PENDING, CLEAN, REJECTED
+  scanStatus   String   @default("TYPE_CHECKED") // TYPE_CHECKED (magic bytes verified; no antivirus configured), CLEAN (antivirus passed), REJECTED
   uploadedById String?
   createdAt    DateTime @default(now())
 }

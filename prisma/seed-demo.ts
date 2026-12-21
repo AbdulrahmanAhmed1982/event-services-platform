@@ -48,7 +48,7 @@ async function storeDemoFile(name: string) {
   mkdirSync(path.join(STORAGE, "demo"), { recursive: true });
   writeFileSync(path.join(STORAGE, key), buf);
   const sha = createHash("sha256").update(buf).digest("hex");
-  return db.storedFile.upsert({ where: { storageKey: key }, create: { storageKey: key, originalName: `${name}.pdf`, mime: "application/pdf", size: buf.length, sha256: sha, scanStatus: "CLEAN" }, update: {} });
+  return db.storedFile.upsert({ where: { storageKey: key }, create: { storageKey: key, originalName: `${name}.pdf`, mime: "application/pdf", size: buf.length, sha256: sha, scanStatus: "TYPE_CHECKED" }, update: {} });
 }
 
 async function accept(type: "ENTITY" | "SUPPLIER", userId: string, org: { entityId?: string; supplierId?: string }, role: string) {

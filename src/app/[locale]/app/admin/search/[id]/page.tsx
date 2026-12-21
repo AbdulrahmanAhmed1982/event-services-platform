@@ -50,7 +50,7 @@ export default async function SearchCase({ params }: { params: Promise<{ locale:
                 <ActionForm action={decideCandidate} className="space-y-2">
                   <input type="hidden" name="candidateId" value={x.id} />
                   <Input name="note" placeholder={t("ملاحظة", "Note")} className="py-1.5 text-xs" />
-                  {x.status === "AGREED" && <select name="supplierId" className="field-input py-1.5 text-xs" defaultValue=""><option value="">{t("حساب المورد المسجل", "Registered supplier account")}</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.legalName}</option>)}</select>}
+                  {x.status === "AGREED" && <select name="supplierId" aria-label={t("حساب المورد", "Supplier account")} className="field-input py-1.5 text-xs" defaultValue=""><option value="">{t("حساب المورد المسجل", "Registered supplier account")}</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.legalName}</option>)}</select>}
                   <div className="flex flex-wrap gap-1">
                     {x.status === "PROPOSED" && owner && <><SubmitButton name="decision" value="APPROVED_TO_CONTACT" size="sm">{t("اعتماد المخاطبة", "Approve contact")}</SubmitButton><SubmitButton name="decision" value="REJECTED" size="sm" variant="ghost">{t("رفض", "Reject")}</SubmitButton></>}
                     {x.status === "PROPOSED" && !owner && <span className="text-xs text-muted">{t("بانتظار قرار المالك", "Awaiting the owner")}</span>}

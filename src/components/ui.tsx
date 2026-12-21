@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { clsx } from "clsx";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 export const cx = clsx;
 
@@ -208,19 +208,23 @@ export function StarMark({ className, animated }: { className?: string; animated
 }
 
 /** Labelled text input shortcut: <TF name="email" label="..." type="email" required /> */
-export function TF({ name, label, hint, required, className, multiline, ...p }: ComponentProps<"input"> & { name: string; label: ReactNode; hint?: ReactNode; multiline?: boolean | number }) {
+export function TF({ name, label, hint, required, className, multiline, id, ...p }: ComponentProps<"input"> & { name: string; label: ReactNode; hint?: ReactNode; multiline?: boolean | number }) {
+  // Unique per instance so repeated forms on one page (e.g. one per checkpoint) never share an id.
+  const auto = useId();
+  const fid = id ?? `${name}${auto.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <Field label={label} htmlFor={name} hint={hint} required={required} className={className}>
-      {multiline ? <Textarea id={name} name={name} required={required} rows={typeof multiline === "number" ? multiline : 4} defaultValue={p.defaultValue as string} placeholder={p.placeholder} maxLength={p.maxLength} />
-        : <Input id={name} name={name} required={required} {...p} />}
+    <Field label={label} htmlFor={fid} hint={hint} required={required} className={className}>
+      {multiline ? <Textarea id={fid} name={name} required={required} rows={typeof multiline === "number" ? multiline : 4} defaultValue={p.defaultValue as string} placeholder={p.placeholder} maxLength={p.maxLength} />
+        : <Input id={fid} name={name} required={required} {...p} />}
     </Field>
   );
 }
 /** Labelled select shortcut. */
 export function SF({ name, label, hint, required, className, options, placeholder, defaultValue }: { name: string; label: ReactNode; hint?: ReactNode; required?: boolean; className?: string; options: { value: string; label: string }[]; placeholder?: string; defaultValue?: string }) {
+  const fid = `${name}${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <Field label={label} htmlFor={name} hint={hint} required={required} className={className}>
-      <Select id={name} name={name} required={required} options={options} placeholder={placeholder} defaultValue={defaultValue ?? ""} />
+    <Field label={label} htmlFor={fid} hint={hint} required={required} className={className}>
+      <Select id={fid} name={name} required={required} options={options} placeholder={placeholder} defaultValue={defaultValue ?? ""} />
     </Field>
   );
 }

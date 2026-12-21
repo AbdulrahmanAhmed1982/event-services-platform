@@ -33,12 +33,12 @@ export default async function Core({ params, searchParams }: { params: Promise<{
               <ActionForm key={r.id} action={saveCore} className="grid items-end gap-2 rounded-xl border border-line p-3 sm:grid-cols-6">
                 <input type="hidden" name="id" value={r.id} />
                 <div className="text-xs text-muted sm:col-span-6" dir="ltr">{r.code}</div>
-                <Input name="companyName" defaultValue={r.companyName} className="sm:col-span-2" aria-label="company" />
+                <Input name="companyName" defaultValue={r.companyName} className="sm:col-span-2" aria-label={t("اسم الشركة", "Company name")} />
                 <Input name="serviceHint" defaultValue={r.serviceHint ?? ""} placeholder={t("الخدمة", "Service")} className="sm:col-span-2" />
-                <select name="contactStatus" defaultValue={r.contactStatus} className="field-input sm:col-span-2">{opts.map((o) => <option key={o.value} value={o.value} disabled={!owner && ["APPROVED_FOR_CONTACT", "EXCLUDED"].includes(o.value) && r.contactStatus !== o.value}>{o.label}</option>)}</select>
+                <select name="contactStatus" aria-label={t("حالة التواصل", "Contact status")} defaultValue={r.contactStatus} className="field-input sm:col-span-2">{opts.map((o) => <option key={o.value} value={o.value} disabled={!owner && ["APPROVED_FOR_CONTACT", "EXCLUDED"].includes(o.value) && r.contactStatus !== o.value}>{o.label}</option>)}</select>
                 <Input name="share" defaultValue={r.share ?? ""} placeholder={t("الحصة", "Share")} /><Input name="classification" defaultValue={r.classification ?? ""} placeholder={t("التصنيف", "Class")} />
                 <Input name="nextStep" defaultValue={r.nextStep ?? ""} placeholder={t("الخطوة التالية", "Next step")} className="sm:col-span-2" />
-                <select name="supplierId" defaultValue={r.supplierId ?? ""} className="field-input"><option value="">{t("غير مسجل", "Not registered")}</option>{sups.map((s) => <option key={s.id} value={s.id}>{s.legalName} · {SUPPLIER_STATUS[s.status][l]}</option>)}</select>
+                <select name="supplierId" aria-label={t("حساب المورد", "Supplier account")} defaultValue={r.supplierId ?? ""} className="field-input"><option value="">{t("غير مسجل", "Not registered")}</option>{sups.map((s) => <option key={s.id} value={s.id}>{s.legalName} · {SUPPLIER_STATUS[s.status][l]}</option>)}</select>
                 <SubmitButton size="sm" variant="outline">{t("حفظ", "Save")}</SubmitButton>
                 <Input name="notes" defaultValue={r.notes ?? ""} placeholder={t("ملاحظات", "Notes")} className="sm:col-span-6" />
               </ActionForm>

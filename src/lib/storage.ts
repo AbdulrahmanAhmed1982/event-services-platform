@@ -33,7 +33,7 @@ export async function storeUpload(file: File, uploadedById?: string) {
   await mkdir(path.join(ROOT, path.dirname(key)), { recursive: true });
   await writeFile(path.join(ROOT, key), buf);
   return db.storedFile.create({
-    data: { storageKey: key, originalName: file.name.slice(0, 200), mime: file.type, size: file.size, sha256: sha256(buf), uploadedById, scanStatus: "CLEAN" },
+    data: { storageKey: key, originalName: file.name.slice(0, 200), mime: file.type, size: file.size, sha256: sha256(buf), uploadedById, scanStatus: "TYPE_CHECKED" },
   });
 }
 
