@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { feeLabel } from "@/lib/money";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Checkbox, Notice, PageHeader, Section, SF, TF, Table, Td, Tabs } from "@/components/ui";
+import { launchGaps } from "@/components/site/launch-banner";
 import { publishAgreement, runJobsNow, saveSettingsAction } from "@/server/admin-actions";
 
 export default async function SettingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -32,12 +33,14 @@ export default async function SettingsPage({ params, searchParams }: { params: P
 function General({ s, l, t }: { s: Awaited<ReturnType<typeof getSettings>>; l: "ar" | "en"; t: (a: string, e: string) => string }) {
   return (
     <ActionForm action={saveSettingsAction} className="space-y-6">
+      <LaunchValues s={s} t={t} />
       {!s.fee.approved && <Notice tone="warning" title={t("رسم المنصة غير معتمد", "Platform fee not approved")}>{t("لن تتمكن أي جهة من الموافقة المبدئية على عرض حتى تعتمد قيمة الرسم وطريقة احتسابه.", "No entity can give initial approval to an offer until you approve the fee value and method.")}</Notice>}
       <Section title={t("الهوية والترخيص", "Identity & licensing")}>
         <div className="grid gap-4 sm:grid-cols-2">
           <TF name="brandNameAr" label={t("الاسم التجاري (عربي)", "Brand name (Arabic)")} defaultValue={s.brandNameAr} required />
           <TF name="brandNameEn" label={t("الاسم التجاري (إنجليزي)", "Brand name (English)")} defaultValue={s.brandNameEn} required dir="ltr" />
           <TF name="legalEntity" label={t("الكيان القانوني المرخص", "Licensed legal entity")} defaultValue={s.legalEntity} required />
+          <div className="sm:col-span-2"><Checkbox name="brandProvisional" defaultChecked={Boolean(s.brandProvisional)} label={t("الاسم التجاري مؤقت (يُعرض للزوار أنه مؤقت). ألغِ التحديد بعد اعتماد الاسم النهائي.", "The brand name is temporary (visitors are told so). Untick once the final name is approved.")} /></div>
           <div className="self-end"><Checkbox name="commercialPermitIssued" defaultChecked={s.commercialPermitIssued} label={t("صدر الترخيص التجاري للمنصة", "The platform's commercial licence has been issued")} /></div>
         </div>
       </Section>
@@ -50,6 +53,7 @@ function General({ s, l, t }: { s: Awaited<ReturnType<typeof getSettings>>; l: "
           <SF name="whoPays" label={t("من يتحمل الرسم", "Who pays")} defaultValue={s.fee.whoPays} options={[{ value: "ADDED_TO_CLIENT", label: t("يضاف على الجهة", "Added to the client") }, { value: "DEDUCTED_FROM_SUPPLIER", label: t("يخصم من المورد", "Deducted from supplier") }]} />
         </div>
         <div className="mt-4"><Checkbox name="feeApproved" defaultChecked={s.fee.approved} label={t("أعتمد قيمة الرسم وطريقة احتسابه وأوافق على تفعيلها", "I approve this fee value and method and enable it")} /></div>
+        <div className="mt-2"><Checkbox name="feeProvisional" defaultChecked={Boolean(s.fee.provisional)} label={t("رسم مؤقت لفترة الإطلاق (يُعرض بجانبه أنه مؤقت). ألغِ التحديد بعد اعتماد الرسم النهائي.", "Temporary launch fee (shown as temporary wherever it appears). Untick once the final fee is approved.")} /></div>
         <div className="mt-4 max-w-sm"><SF name="paymentModel" label={t("نموذج الدفع", "Payment model")} defaultValue={s.paymentModel} options={[
           { value: "CLIENT_PAYS_PLATFORM", label: t("الجهة تدفع للمنصة ثم تحوّل للمورد", "Client pays platform, platform pays supplier") },
           { value: "CLIENT_PAYS_SUPPLIER", label: t("الجهة تدفع للمورد مباشرة ويُحصّل الرسم", "Client pays supplier; fee collected") },
@@ -115,5 +119,23 @@ async function Agreements({ l, t }: { l: "ar" | "en"; t: (a: string, e: string) 
         </ActionForm>
       </Section>
     </div>
+  );
+}
+
+function LaunchValues({ s, t }: { s: Awaited<ReturnType<typeof getSettings>>; t: (a: string, e: string) => string }) {
+  const g = launchGaps(s);
+  const rows = [
+    g.brand && t("الاسم التجاري: قيمة مؤقتة. غيّره أدناه ثم ألغِ «الاسم مؤقت».", "Brand name: temporary. Change it below, then untick “temporary”."),
+    s.legalEntity.startsWith("[") && t("الكيان القانوني المرخص: لم يُحدد بعد (يظهر على الفواتير).", "Licensed legal entity: not set yet (shown on invoices)."),
+    g.fee && t("رسم المنصة: قيمة مؤقتة. يُثبّت على كل طلب عند موافقته المبدئية، فالطلبات المعتمدة قبل التغيير تبقى على الرسم المؤقت.", "Platform fee: temporary. It is frozen on each request at initial approval, so requests approved before a change keep the temporary fee."),
+    g.bank && t("حساب التحويل البنكي: غير مضبوط (PLATFORM_COLLECTION_IBAN وما يليه في متغيرات البيئة). تعرض الفواتير أن البيانات بانتظار الاعتماد.", "Collection bank account: not set (PLATFORM_COLLECTION_IBAN etc. in environment variables). Invoices say the details are pending."),
+    g.otp && t("البريد (SMTP): غير مضبوط. رموز التحقق تظهر على الشاشة (ALLOW_OTP_ON_SCREEN)، وهذا غير آمن للتشغيل الفعلي.", "Email (SMTP): not set. Verification codes are shown on screen (ALLOW_OTP_ON_SCREEN), which isn't safe for real operation."),
+    g.gateway && t("بوابة الدفع الإلكتروني: غير مفعلة؛ الدفع بالتحويل البنكي فقط.", "Online payment gateway: not enabled; bank transfer only."),
+  ].filter(Boolean) as string[];
+  if (!rows.length) return null;
+  return (
+    <Notice tone="warning" title={t("قيم مؤقتة يجب استبدالها قبل التشغيل الفعلي", "Temporary values to replace before real operation")}>
+      <ul className="mt-1 list-disc space-y-1 ps-5">{rows.map((r) => <li key={r}>{r}</li>)}</ul>
+    </Notice>
   );
 }

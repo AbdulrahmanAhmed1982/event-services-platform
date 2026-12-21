@@ -6,6 +6,8 @@ import { randomToken, sha256 } from "./crypto";
 import { getSettings } from "./settings";
 
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "./storage");
+/** "db" keeps file bytes in PostgreSQL, for hosts without a persistent disk (e.g. Vercel). Default: "disk". */
+const inDb = () => process.env.STORAGE_DRIVER === "db";
 
 // Magic-number sniffing so a renamed executable cannot pass as a PDF/image (report §20.1 file safety).
 function sniff(buf: Buffer): string | null {
@@ -30,14 +32,19 @@ export async function storeUpload(file: File, uploadedById?: string) {
   const officeType = file.type.includes("openxmlformats");
   if (!sniffed || (sniffed === "zip" ? !officeType : sniffed !== file.type)) throw new UploadError("SIGNATURE");
   const key = `${new Date().toISOString().slice(0, 7)}/${randomToken(18)}`;
-  await mkdir(path.join(ROOT, path.dirname(key)), { recursive: true });
-  await writeFile(path.join(ROOT, key), buf);
+  if (!inDb()) {
+    await mkdir(path.join(ROOT, path.dirname(key)), { recursive: true });
+    await writeFile(path.join(ROOT, key), buf);
+  }
   return db.storedFile.create({
-    data: { storageKey: key, originalName: file.name.slice(0, 200), mime: file.type, size: file.size, sha256: sha256(buf), uploadedById, scanStatus: "TYPE_CHECKED" },
+    select: { id: true, storageKey: true, originalName: true, mime: true, size: true, sha256: true, scanStatus: true, uploadedById: true, createdAt: true },
+    data: { ...(inDb() ? { data: buf } : {}), storageKey: key, originalName: file.name.slice(0, 200), mime: file.type, size: file.size, sha256: sha256(buf), uploadedById, scanStatus: "TYPE_CHECKED" },
   });
 }
 
 export async function readStored(storageKey: string) {
+  const row = await db.storedFile.findUnique({ where: { storageKey }, select: { data: true } });
+  if (row?.data) return Buffer.from(row.data);
   const p = path.join(/* turbopackIgnore: true */ ROOT, storageKey);
   if (!p.startsWith(ROOT)) throw new Error("bad key");
   return readFile(p);

@@ -12,7 +12,9 @@
     "db:seed:demo": "tsx prisma/seed-demo.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed:launch": "tsx prisma/seed-launch.ts",
+    "vercel-build": "bash scripts/vercel-build.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

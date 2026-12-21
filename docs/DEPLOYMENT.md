@@ -48,6 +48,22 @@ The tender deadline check is more accurate if it runs more often, e.g. every 10 
 - **Managed platforms (Vercel, Render, Fly, AWS App Runner, etc.):** use a managed Postgres. Local disk there is ephemeral, so either mount a volume or add an object storage adapter first (see ENVIRONMENT.md). Use the platform scheduler for `/api/cron`.
 - **UAE data residency:** if required, host the database and storage in a UAE region. This is an open decision in the report.
 
+## Vercel + Neon (early launch)
+
+The repo includes `vercel.json` and `scripts/vercel-build.sh`. On each deploy the build applies migrations, runs the
+idempotent base seed and `prisma/seed-launch.ts`, then builds.
+
+- Add a Neon Postgres database from the Vercel Marketplace (Storage tab). It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+- Set `STORAGE_DRIVER=db` (no persistent disk on Vercel; files are kept in PostgreSQL, max 4 MB each).
+- Set `APP_URL`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `SEED_STAFF_PASSWORD`.
+- Without SMTP, set `ALLOW_OTP_ON_SCREEN=true` only for the early launch; replace with SMTP as soon as possible.
+- Vercel Cron calls `/api/cron` daily (Hobby plan limit) with the `CRON_SECRET` bearer token. Use a more frequent external scheduler for production.
+
+`seed-launch.ts` sets **temporary** values only when no platform settings exist yet: the brand name (flagged temporary)
+and a 10% platform fee deducted from the supplier (flagged temporary). A banner on every page and a list in
+Admin → Settings show what is still temporary. Bank details are never set by the seed; invoices say they are pending
+until `PLATFORM_COLLECTION_*` is configured.
+
 ## Health checks and operations
 
 - Liveness: `GET /ar` returns 200.

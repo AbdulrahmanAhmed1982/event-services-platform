@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { LocaleSwitch } from "@/components/client";
 import { ButtonLink, StarMark } from "@/components/ui";
 import { MobileNav } from "./mobile-nav";
+import { LaunchBanner } from "./launch-banner";
 
 export async function SiteHeader({ l }: { l: Locale }) {
   const t = makeT(l);
@@ -21,6 +22,8 @@ export async function SiteHeader({ l }: { l: Locale }) {
     { href: `/${l}/contact`, label: t("خدمة المتعاملين", "Customer care") },
   ];
   return (
+    <>
+    <LaunchBanner l={l} s={s} />
     <header className="sticky top-0 z-50 border-b border-gold-400/15 bg-ink-950/95 text-ivory backdrop-blur-xl">
       <div className="mx-auto flex h-18 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-8">
         <Link href={`/${l}`} className="group flex min-w-0 items-center gap-3" aria-label={t(s.brandNameAr, s.brandNameEn)}>
@@ -55,5 +58,6 @@ export async function SiteHeader({ l }: { l: Locale }) {
         </div>
       </div>
     </header>
+    </>
   );
 }
