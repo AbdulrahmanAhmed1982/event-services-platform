@@ -18,8 +18,9 @@ const SYNONYMS: [string, string[]][] = [
   ["تذاكر", ["ticketing", "تسجيل", "registration"]], ["نقل", ["مواقف", "transport", "parking", "حافلات"]], ["تصوير", ["بث", "فيديو", "filming", "video", "broadcast"]],
   ["مؤتمر", ["معرض", "conference", "exhibition", "منتدى"]], ["عرس", ["زفاف", "wedding", "مناسبة"]], ["ترجمة", ["interpretation", "translation"]],
 ];
+const STOPWORDS = new Set(["في", "من", "على", "إلى", "الى", "عن", "مع", "لـ", "أو", "او", "التي", "الذي", "هذا", "هذه", "يحتاج", "نحتاج", "أحتاج", "شخص", "for", "the", "and", "with", "need", "needs", "our", "from", "into", "about", "people"]);
 export function expandQuery(q: string) {
-  const words = q.trim().split(/\s+/).filter((w) => w.length > 1);
+  const words = q.trim().split(/[\s،,.؛;:!?()]+/).map((w) => w.replace(/^(و|ال|بال|وال|لل)(?=\S{3,})/, "")).filter((w) => w.length > 2 && !STOPWORDS.has(w.toLowerCase()));
   const out = new Set(words);
   for (const w of words) for (const [k, syn] of SYNONYMS) if ([k, ...syn].some((s) => s.toLowerCase().includes(w.toLowerCase()) || w.toLowerCase().includes(s.toLowerCase()))) { out.add(k); syn.forEach((s) => out.add(s)); }
   return [...out];

@@ -85,7 +85,7 @@ export default async function Assistant({ params, searchParams }: { params: Prom
           </Card>
         </aside>
 
-        <main className="min-w-0 space-y-6" aria-live="polite">
+        <section className="min-w-0 space-y-6" aria-live="polite" aria-label="results">
           {!decision && (
             <div className="grid gap-4 sm:grid-cols-3">
               {[
@@ -106,7 +106,7 @@ export default async function Assistant({ params, searchParams }: { params: Prom
           )}
 
           {decision && <Result l={l} t={t} d={decision} isEntity={isEntity} signedIn={!!user} />}
-        </main>
+        </section>
       </div>
     </div>
   );
