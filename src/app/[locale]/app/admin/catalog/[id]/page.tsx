@@ -5,7 +5,7 @@ import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { fmtDate } from "@/lib/format";
-import { CARD_STATUS } from "@/lib/constants";
+import { CARD_STATUS, statusLabel } from "@/lib/constants";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, Input, Notice, PageHeader, Section, TF, Table, Td } from "@/components/ui";
 import { StatusBadge } from "@/components/app/bits";
@@ -78,7 +78,7 @@ export default async function CardPage({ params, searchParams }: { params: Promi
 
       <Section title={t("الموردون المرتبطون", "Linked suppliers")}>
         <Table head={[t("المورد", "Supplier"), t("حالة الربط", "Link"), t("حالة المورد", "Supplier status")]} empty={t("لا موردين مرتبطين", "No linked suppliers")}>
-          {card.suppliers.map((s) => <tr key={s.id}><Td><Link href={`/${l}/app/admin/suppliers/${s.supplier.id}`} className="hover:text-gold-600">{s.supplier.tradeName ?? s.supplier.legalName}</Link></Td><Td>{s.status}</Td><Td>{s.supplier.status}</Td></tr>)}
+          {card.suppliers.map((s) => <tr key={s.id}><Td><Link href={`/${l}/app/admin/suppliers/${s.supplier.id}`} className="hover:text-gold-600">{s.supplier.tradeName ?? s.supplier.legalName}</Link></Td><Td>{statusLabel(s.status, l)}</Td><Td>{s.supplier.status}</Td></tr>)}
         </Table>
       </Section>
       <Section title={t("سجل النسخ", "Version history")}>

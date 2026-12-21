@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { fmtDate, daysUntil } from "@/lib/format";
 import { fmtMoney } from "@/lib/money";
-import { BANK_STATUS, DOC_STATUS, DOC_TYPES, EMIRATES, EVENT_SIZES, LEVELS, PRICE_UNITS, SUPPLIER_STATUS, REQUEST_STATUS, optionsOf } from "@/lib/constants";
+import { BANK_STATUS, DOC_STATUS, DOC_TYPES, EMIRATES, EVENT_SIZES, LEVELS, OFFER_STATUS, PRICE_UNITS, SUPPLIER_STATUS, REQUEST_STATUS, optionsOf, statusLabel } from "@/lib/constants";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, Checkbox, KV, Notice, PageHeader, Section, SF, TF, Table, Td } from "@/components/ui";
 import { StatusBadge } from "@/components/app/bits";
@@ -116,7 +116,7 @@ export default async function AdminSupplier({ params }: { params: Promise<{ loca
                 <div className="mt-3"><Table head={[t("الوحدة", "Unit"), t("السعر", "Price"), t("الحد الأدنى", "Minimum"), t("يشمل", "Includes"), t("صالح حتى", "Valid until"), t("الحالة", "Status"), ""]}>
                   {ss.pricing.map((p) => (
                     <tr key={p.id}><Td>{PRICE_UNITS[p.unit as keyof typeof PRICE_UNITS]?.[l] ?? p.unit}</Td><Td>{fmtMoney(p.price, l)} {p.vatIncluded ? t("شامل الضريبة", "incl. VAT") : t("غير شامل الضريبة", "excl. VAT")}</Td><Td>{p.minCharge ? fmtMoney(p.minCharge, l) : "—"}</Td><Td className="text-xs">{p.includes ?? "—"}</Td><Td>{fmtDate(p.validUntil, l)}</Td>
-                      <Td><Badge tone={p.status === "APPROVED" ? "success" : p.status === "REJECTED" ? "danger" : "neutral"}>{p.status}</Badge></Td>
+                      <Td><Badge tone={p.status === "APPROVED" ? "success" : p.status === "REJECTED" ? "danger" : "neutral"}>{statusLabel(p.status, l)}</Badge></Td>
                       <Td>{canLinks && ["PROPOSED", "PENDING"].includes(p.status) && <ActionForm action={decidePricing} className="flex gap-1"><input type="hidden" name="pricingId" value={p.id} /><SubmitButton name="decision" value="APPROVED" size="sm">{t("اعتماد", "Approve")}</SubmitButton><SubmitButton name="decision" value="REJECTED" size="sm" variant="ghost">{t("رفض", "Reject")}</SubmitButton></ActionForm>}</Td></tr>
                   ))}
                 </Table></div>
@@ -134,14 +134,14 @@ export default async function AdminSupplier({ params }: { params: Promise<{ loca
           {can(user, "admin.finance") && <Link href={`/${l}/app/admin/finance?tab=bank`} className="mt-2 inline-block text-xs text-gold-700 underline">{t("فتح مراجعة الحسابات", "Open account review")}</Link>}
         </Section>
         <Section title={t("مستخدمو المورد", "Supplier users")}>
-          {s.users.map((u) => <div key={u.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0"><span>{u.name}<span className="block text-xs text-muted" dir="ltr">{u.email}</span></span><span className="text-xs text-muted">{u.roles.join(", ")} · {u.status}</span></div>)}
+          {s.users.map((u) => <div key={u.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0"><span>{u.name}<span className="block text-xs text-muted" dir="ltr">{u.email}</span></span><span className="text-xs text-muted">{u.roles.join(", ")} · {statusLabel(u.status, l)}</span></div>)}
           <div className="mt-3 text-xs text-muted">{s.acceptances[0] ? t(`قبِل الاتفاقية ${s.acceptances[0].agreement.version} في ${fmtDate(s.acceptances[0].acceptedAt, l)}`, `Accepted agreement ${s.acceptances[0].agreement.version} on ${fmtDate(s.acceptances[0].acceptedAt, l)}`) : t("لم يقبل الاتفاقية بعد", "Has not accepted the agreement yet")}</div>
         </Section>
       </div>
 
       {s.offers.length > 0 && <Section title={t("آخر الطلبات", "Recent requests")}>
         <Table head={[t("الطلب", "Request"), t("حالة الطلب", "Request status"), t("حالة الدعوة", "Invitation")]}>
-          {s.offers.map((o) => <tr key={o.id}><Td><Link href={`/${l}/app/requests/${o.request.id}`} dir="ltr" className="hover:text-gold-600">{o.request.number}</Link></Td><Td><StatusBadge status={o.request.status} map={REQUEST_STATUS} l={l} /></Td><Td>{o.status}</Td></tr>)}
+          {s.offers.map((o) => <tr key={o.id}><Td><Link href={`/${l}/app/requests/${o.request.id}`} dir="ltr" className="hover:text-gold-600">{o.request.number}</Link></Td><Td><StatusBadge status={o.request.status} map={REQUEST_STATUS} l={l} /></Td><Td>{OFFER_STATUS[o.status]?.[l] ?? o.status}</Td></tr>)}
         </Table>
       </Section>}
     </div>

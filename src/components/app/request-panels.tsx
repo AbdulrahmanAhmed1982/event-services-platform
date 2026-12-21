@@ -10,7 +10,7 @@ import { can } from "@/lib/permissions";
 import { breakdown } from "@/lib/money";
 import { fmtMoney } from "@/lib/money";
 import { fmtDate } from "@/lib/format";
-import { CHECKPOINT_STATUS, INVOICE_STATUS, PRICE_UNITS, REQUEST_STATUS } from "@/lib/constants";
+import { CHECKPOINT_STATUS, INVOICE_STATUS, OFFER_STATUS, PRICE_UNITS, REQUEST_EVENTS, REQUEST_STATUS } from "@/lib/constants";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, Checkbox, Field, Input, KV, Notice, Section, Select, TF, Textarea, cx } from "@/components/ui";
 import { StatusBadge } from "./bits";
@@ -223,7 +223,7 @@ export function Offers({ r, user, l, t, s }: P) {
             <div key={o.id} className={cx("rounded-2xl border p-5", o.status === "SELECTED" ? "border-success bg-emerald-50/40" : selectedId === o.id ? "border-gold-400 bg-gold-50/40" : "border-line")}>
               <div className="flex items-start justify-between gap-3">
                 <div><div className="font-display text-lg">{(l === "ar" ? o.supplier.tradeName : o.supplier.tradeNameEn ?? o.supplier.tradeName) ?? o.supplier.legalName}</div><div className="text-xs text-muted">{o.supplier.code}</div></div>
-                <Badge tone={o.status === "SELECTED" ? "success" : o.status === "DECLINED" ? "danger" : "gold"}>{o.responseType === "DECLINE" ? t("اعتذر", "Declined") : o.status === "INVITED" ? t("بانتظار الرد", "Awaiting") : o.status}</Badge>
+                <Badge tone={o.status === "SELECTED" ? "success" : o.status === "DECLINED" ? "danger" : "gold"}>{o.responseType === "DECLINE" ? t("اعتذر", "Declined") : OFFER_STATUS[o.status]?.[l] ?? o.status}</Badge>
               </div>
               {o.responseType === "DECLINE" ? <p className="mt-3 text-sm text-muted">{o.declineReason}</p> : b && (
                 <>
@@ -436,7 +436,7 @@ export function Timeline({ r, l, t }: P) {
         {r.events.map((e) => (
           <li key={e.id} className="relative">
             <span className="absolute -start-[1.6rem] top-1.5 size-2.5 rotate-45 bg-gold-400" />
-            <div className="font-medium">{REQUEST_STATUS[e.type]?.[l] ?? e.type.replaceAll("_", " ").toLowerCase()}</div>
+            <div className="font-medium">{REQUEST_EVENTS[e.type]?.[l] ?? REQUEST_STATUS[e.type]?.[l] ?? e.type.replaceAll("_", " ").toLowerCase()}</div>
             <div className="text-xs text-muted">{fmtDate(e.createdAt, l, true)}</div>
             {e.note && <div className="mt-0.5 text-ink-700">{e.note}</div>}
           </li>

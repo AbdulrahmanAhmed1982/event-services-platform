@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/constants";
 import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function Outbox({ params, searchParams }: { params: Promise
       {!emailConfigured() && <Notice tone="warning" title={t("خادم البريد غير مضبوط", "Mail server not configured")}>{t("لم تُضبط متغيرات SMTP_*؛ الرسائل تُسجل بحالة «مسجلة» ولا تُرسل فعلياً. اضبطها قبل الإطلاق.", "SMTP_* variables aren't set; messages are recorded as LOGGED and not actually sent. Configure them before launch.")}</Notice>}
       <Section>
         <Table head={[t("الوقت", "Time"), t("إلى", "To"), t("الموضوع", "Subject"), t("الحالة", "Status")]} empty={t("لا رسائل", "No emails")}>
-          {rows.map((m) => <tr key={m.id}><Td className="whitespace-nowrap text-xs">{fmtDate(m.createdAt, l, true)}</Td><Td dir="ltr" className="text-xs">{m.to}</Td><Td>{m.subject}</Td><Td><Badge tone={m.status === "SENT" ? "success" : m.status === "FAILED" ? "danger" : "neutral"}>{m.status}</Badge>{m.error && <div className="text-xs text-danger">{m.error}</div>}</Td></tr>)}
+          {rows.map((m) => <tr key={m.id}><Td className="whitespace-nowrap text-xs">{fmtDate(m.createdAt, l, true)}</Td><Td dir="ltr" className="text-xs">{m.to}</Td><Td>{m.subject}</Td><Td><Badge tone={m.status === "SENT" ? "success" : m.status === "FAILED" ? "danger" : "neutral"}>{statusLabel(m.status, l)}</Badge>{m.error && <div className="text-xs text-danger">{m.error}</div>}</Td></tr>)}
         </Table>
         <Pager page={page} total={total} size={SIZE} base={`/${l}/app/admin/outbox`} l={l} />
       </Section>

@@ -4,7 +4,7 @@ import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { fmtMoney } from "@/lib/money";
-import { BANK_STATUS, INVOICE_STATUS, PAYOUT_STATUS } from "@/lib/constants";
+import { BANK_STATUS, INVOICE_STATUS, PAYOUT_STATUS, statusLabel } from "@/lib/constants";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Checkbox, EmptyState, Input, Notice, PageHeader, Section, Stat, Table, Td, Tabs } from "@/components/ui";
 import { StatusBadge } from "@/components/app/bits";
@@ -66,7 +66,7 @@ async function Payments({ l, t, rq }: P) {
             <Td className="font-semibold">{fmtMoney(p.amount, l)}</Td>
             <Td>{p.method === "BANK_TRANSFER" ? t("تحويل بنكي", "Bank transfer") : t("بوابة", "Gateway")}<div className="text-xs" dir="ltr">{p.reference ?? p.gatewayRef ?? "—"}</div></Td>
             <Td>{fmtDate(p.createdAt, l, true)}</Td>
-            <Td>{p.status}</Td>
+            <Td>{statusLabel(p.status, l)}</Td>
             <Td className="min-w-60">{p.status === "PENDING" && (
               <ActionForm action={confirmPayment} className="space-y-2">
                 <input type="hidden" name="paymentId" value={p.id} />

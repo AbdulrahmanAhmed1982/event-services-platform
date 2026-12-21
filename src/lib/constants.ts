@@ -147,6 +147,35 @@ export const LEVELS = m({
 });
 
 /** Fixed copy mandated by the report (§ "ضوابط ثابتة"). */
+/** Labels for request timeline events (request detail page). */
+export const REQUEST_EVENTS = m({
+  CREATED: ["أُنشئ الطلب", "Request created"], SUBMITTED: ["أُرسل للتدقيق", "Submitted for audit"], RESUBMITTED: ["أُعيد إرساله بعد الاستكمال", "Resubmitted after completion"],
+  NEEDS_COMPLETION: ["أُعيد للاستكمال", "Returned for completion"], PENDING_OWNER_APPROVAL: ["بانتظار اعتماد المالك", "Awaiting owner approval"], OWNER_RETURNED: ["أعاده المالك", "Returned by owner"],
+  NO_SUPPLIER: ["لا مورد متاح — فُتح بحث", "No supplier — search opened"], SUPPLIER_FOUND: ["وُجد مورد", "Supplier found"], SENT_TO_SUPPLIER: ["أُرسل للموردين", "Sent to suppliers"],
+  SUPPLIER_OFFER: ["عرض من مورد", "Supplier offer"], SUPPLIER_ACCEPT: ["قبول مورد بالسعر المعتمد", "Supplier accepted at approved price"], SUPPLIER_CLARIFY: ["سؤال توضيح من مورد", "Supplier asked a question"],
+  SUPPLIER_DECLINE: ["اعتذار مورد", "Supplier declined"], ALL_DECLINED: ["اعتذر جميع الموردين", "All suppliers declined"], CLARIFICATION_ASKED: ["طُلب توضيح", "Clarification requested"],
+  CLARIFICATION_ANSWERED: ["أُجيب التوضيح", "Clarification answered"], RESPONSE_DEADLINE_PASSED: ["انتهت مهلة الرد", "Response deadline passed"], OFFER_EXPIRED: ["انتهت صلاحية عرض", "Offer expired"],
+  OFFER_SELECTED: ["اختير عرض", "Offer selected"], INITIAL_APPROVED: ["موافقة مبدئية", "Initial approval"], TENDER_AWARDED: ["ترسية مناقصة", "Tender awarded"],
+  DELIVERABLE_SUBMITTED: ["سُلّم مخرج", "Deliverable submitted"], CHANGES_REQUESTED: ["طُلبت تعديلات", "Changes requested"], CHECKPOINT_APPROVED: ["اعتُمدت مرحلة", "Stage approved"],
+  DELAY_REPORTED: ["أُبلغ عن تأخير", "Delay reported"], OBJECTION: ["اعتراض", "Objection"], OBJECTION_RELEASE: ["حُل الاعتراض بالصرف", "Objection resolved: release"],
+  OBJECTION_REDO: ["حُل الاعتراض بإعادة التنفيذ", "Objection resolved: redo"], OBJECTION_REFUND: ["حُل الاعتراض بالاسترداد", "Objection resolved: refund"],
+  FINAL_APPROVED: ["موافقة نهائية", "Final approval"], CLOSED: ["أُغلق الطلب", "Request closed"], CANCELLED: ["أُلغي الطلب", "Request cancelled"],
+});
+export const OFFER_STATUS = m({
+  INVITED: ["بانتظار الرد", "Awaiting reply"], SUBMITTED: ["مقدم", "Submitted"], SELECTED: ["مختار", "Selected"], NOT_SELECTED: ["لم يُختر", "Not selected"],
+  WITHDRAWN: ["مسحوب", "Withdrawn"], EXPIRED: ["منتهي الصلاحية", "Expired"], DECLINED: ["اعتذر", "Declined"],
+});
+
+/** Fallback labels for generic workflow statuses used across admin tables. */
+export const GENERIC_STATUS = m({
+  ACTIVE: ["نشط", "Active"], SUSPENDED: ["موقوف", "Suspended"], LOCKED: ["مقفل", "Locked"], INVITED: ["مدعو", "Invited"], DISABLED: ["معطل", "Disabled"],
+  PENDING: ["قيد الانتظار", "Pending"], PROPOSED: ["مقترح", "Proposed"], APPROVED: ["معتمد", "Approved"], REJECTED: ["مرفوض", "Rejected"], EXPIRED: ["منتهي", "Expired"],
+  SUBMITTED: ["مقدم", "Submitted"], CONFIRMED: ["مؤكد", "Confirmed"], FAILED: ["فشل", "Failed"], SENT: ["مرسل", "Sent"], LOGGED: ["مسجل (بلا خادم بريد)", "Logged (no mail server)"],
+  OPEN: ["مفتوح", "Open"], DRAFT: ["مسودة", "Draft"], CLOSED: ["مغلق", "Closed"], CHANGES_REQUESTED: ["طُلبت تعديلات", "Changes requested"], PUBLISHED: ["منشور", "Published"], HIDDEN: ["مخفي", "Hidden"],
+  ASSIST: ["اقتراح خدمات", "Service suggestion"], COMPARE: ["مقارنة عروض", "Offer comparison"], SUGGESTED: ["مقترح", "Suggested"], ACTED_ON: ["تحول إلى طلب", "Turned into a request"],
+});
+export const statusLabel = (status: string, l: "ar" | "en") => GENERIC_STATUS[status]?.[l] ?? status;
+
 export const FIXED = {
   pricePending: { ar: "يحدد بعد اكتمال الحصر واعتماد التسعير", en: "To be set after the supplier survey and price approval are complete" },
   noRating: { ar: "لا تقييم بعد — لم ينفذ طلب عبر المنصة", en: "No rating yet — no request has been completed through the platform" },

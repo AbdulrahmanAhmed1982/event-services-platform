@@ -4,7 +4,7 @@ import { FileText } from "lucide-react";
 import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
-import { DOC_TYPES, EMIRATES, ENTITY_STATUS, ENTITY_ROLES, ORG_TYPES, REQUEST_STATUS } from "@/lib/constants";
+import { DOC_TYPES, EMIRATES, ENTITY_STATUS, ENTITY_ROLES, ORG_TYPES, REQUEST_STATUS, statusLabel } from "@/lib/constants";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, KV, Notice, PageHeader, Section, TF, Table, Td } from "@/components/ui";
 import { StatusBadge } from "@/components/app/bits";
@@ -48,7 +48,7 @@ export default async function AdminEntity({ params }: { params: Promise<{ locale
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title={t("المستخدمون", "Users")}>
-          {e.users.map((u) => <div key={u.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0"><span>{u.name}<span className="block text-xs text-muted" dir="ltr">{u.email}</span></span><span className="text-xs text-muted">{u.roles.map((r) => ENTITY_ROLES[r as keyof typeof ENTITY_ROLES]?.[l] ?? r).join("، ")} · {u.status}</span></div>)}
+          {e.users.map((u) => <div key={u.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0"><span>{u.name}<span className="block text-xs text-muted" dir="ltr">{u.email}</span></span><span className="text-xs text-muted">{u.roles.map((r) => ENTITY_ROLES[r as keyof typeof ENTITY_ROLES]?.[l] ?? r).join("، ")} · {statusLabel(u.status, l)}</span></div>)}
         </Section>
         <Section title={t("المستندات", "Documents")}>
           {e.documents.length === 0 ? <p className="text-sm text-muted">{t("لا مستندات.", "No documents.")}</p> : e.documents.map((d) => (

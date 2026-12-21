@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/constants";
 import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
@@ -38,7 +39,7 @@ export default async function AiLog({ params, searchParams }: { params: Promise<
             return (
               <tr key={r.id}>
                 <Td className="whitespace-nowrap text-xs">{fmtDate(r.createdAt, l, true)}<div className="font-mono text-[10px] text-muted">AI-{r.id.slice(-8)}</div></Td>
-                <Td><Badge tone="neutral" dot={false}>{r.kind}</Badge>{!r.userId && <div className="mt-1 text-[11px] text-muted">{t("زائر", "Visitor")}</div>}</Td>
+                <Td><Badge tone="neutral" dot={false}>{statusLabel(r.kind, l)}</Badge>{!r.userId && <div className="mt-1 text-[11px] text-muted">{t("زائر", "Visitor")}</div>}</Td>
                 <Td className="max-w-xs text-xs">{inp.description ? inp.description.slice(0, 180) : inp.ref ?? "-"}</Td>
                 <Td className="text-xs">{out.noMatch ? <Badge tone="warning">{t("لا تطابق", "No match")}</Badge> : (out.suggestions ?? []).map((s) => s.slug).join(", ") || "-"}</Td>
                 <Td className="text-xs" dir="ltr">{r.model}</Td>

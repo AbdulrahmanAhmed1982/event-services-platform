@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { CARD_STATUS, KINDS, optionsOf } from "@/lib/constants";
+import { CARD_STATUS, KINDS, optionsOf, statusLabel } from "@/lib/constants";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, ButtonLink, EmptyState, Input, PageHeader, Section, SF, TF, Table, Td, Tabs, btnClass } from "@/components/ui";
 import { StatusBadge } from "@/components/app/bits";
@@ -38,7 +38,7 @@ export default async function AdminCatalog({ params, searchParams }: { params: P
                       <SubmitButton size="sm" variant="outline">{t("حفظ", "Save")} ({n._count.services})</SubmitButton>
                     </ActionForm>
                   </td>
-                ) : (<><Td>{l === "ar" ? n.nameAr : n.nameEn}</Td><Td>{KINDS[n.kind][l]}</Td><Td>{n.order}</Td><Td>{n._count.services}</Td><Td>{n.status}</Td><Td /></>)}
+                ) : (<><Td>{l === "ar" ? n.nameAr : n.nameEn}</Td><Td>{KINDS[n.kind][l]}</Td><Td>{n.order}</Td><Td>{n._count.services}</Td><Td>{statusLabel(n.status, l)}</Td><Td /></>)}
               </tr>
             ))}
           </Table>

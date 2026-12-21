@@ -1,7 +1,7 @@
 import { guard } from "@/lib/page";
 import { db } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
-import { PLATFORM_ROLES, optionsOf } from "@/lib/constants";
+import { PLATFORM_ROLES, optionsOf, statusLabel } from "@/lib/constants";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Badge, CheckGroup, Notice, PageHeader, Section, TF, Table, Td } from "@/components/ui";
 import { createStaff, setUserStatus } from "@/server/admin-actions";
@@ -26,7 +26,7 @@ export default async function Users({ params }: { params: Promise<{ locale: stri
                   <SubmitButton size="sm" variant="outline">{t("حفظ الأدوار", "Save roles")}</SubmitButton>
                 </ActionForm>
               </Td>
-              <Td><Badge tone={u.status === "ACTIVE" ? "success" : "danger"}>{u.status}</Badge></Td>
+              <Td><Badge tone={u.status === "ACTIVE" ? "success" : "danger"}>{statusLabel(u.status, l)}</Badge></Td>
               <Td>{fmtDate(u.lastLoginAt, l, true)}</Td>
               <Td>{u.id !== user.id && (
                 <ActionForm action={setUserStatus}>
