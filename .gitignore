@@ -45,3 +45,4 @@ next-env.d.ts
 # app
 /storage
 .windsurf/
+!.env.example
